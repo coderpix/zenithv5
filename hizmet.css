@@ -117,3 +117,32 @@ html:not(.js) .reveal{opacity:1;transform:none;filter:none}
 /* Yıldız sembolleri (yildiz.js) */
 .hm canvas{width:36px;height:36px;margin:-6px -3px -6px -5px}
 @media (max-width:860px){.hm canvas{width:32px;height:32px;margin:-5px -2px -5px -4px}}
+
+/* Menü masaüstünde de tek sıra: altı eşit sütun; üstte yuvarlak yıldız sembolü, altında tam ad */
+@media (min-width:601px){
+  .hero-menu,.others nav{width:min(980px,100%)}
+  .hero-menu ul,.others ul{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(8px,1.4vw,18px);max-width:980px;margin-inline:auto}
+  .hm{width:100%;flex-direction:column;justify-content:flex-start;gap:12px;padding:0;border:0;background:none;box-shadow:none;
+    font-size:clamp(9.5px,.85vw,11px);letter-spacing:.16em;line-height:1.35;text-align:center;text-shadow:0 0 10px #000,0 0 3px #000}
+  .hm canvas{width:clamp(52px,5vw,64px);height:clamp(52px,5vw,64px);margin:0;padding:6px;border-radius:50%;
+    background:#06070de6;border:1px solid color-mix(in srgb,var(--c) 30%,transparent);box-shadow:0 0 22px -8px var(--g);
+    transition:border-color .4s,box-shadow .5s,transform .5s cubic-bezier(.2,.7,.2,1)}
+  .hm:hover,.hm:focus-visible{box-shadow:none;transform:none;border:0}
+  .hm:hover canvas,.hm:focus-visible canvas,.hm[aria-current] canvas{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 14%,transparent),0 0 30px -6px var(--g);transform:translateY(-3px)}
+  .hm[aria-current]{box-shadow:none;border:0}
+}
+
+/* Telefonda ana sayfadaki menüyle aynı: tek sıra, yuvarlak yıldız ikonları, altında kısa ad */
+@media (max-width:600px){
+  .others{padding-inline:14px}
+  .others ul{flex-wrap:nowrap;justify-content:space-between;gap:4px}
+  .others li{flex:1 1 0;min-width:0}
+  .hm{width:100%;flex-direction:column;gap:6px;padding:0;border:0;background:none;box-shadow:none;
+    text-transform:none;font-size:10px;letter-spacing:.02em;font-weight:500;text-shadow:0 0 8px #000,0 0 3px #000}
+  .hm canvas,.hm svg{width:46px;height:46px;margin:0;padding:3px;border-radius:50%;background:#06070de6;
+    border:1px solid color-mix(in srgb,var(--c) 30%,transparent);box-shadow:0 0 18px -6px var(--g)}
+  .hm:hover,.hm[aria-current]{box-shadow:none;transform:none;border:0}
+  .hm:hover canvas,.hm[aria-current] canvas{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 16%,transparent),0 0 22px -6px var(--g)}
+  .hm span[data-short]{font-size:0}
+  .hm span[data-short]::after{content:attr(data-short);font-size:10px}
+}

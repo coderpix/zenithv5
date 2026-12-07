@@ -41,6 +41,7 @@ let lastW = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== lastW || !matchMedia('(pointer: coarse)').matches) { lastW = innerWidth; setup(); if (calm) draw(0); } });
 
 /* Yol hattı ve düğümler */
+const pending = [...document.querySelectorAll('.reveal')];
 const road = document.querySelector('.road'), fill = document.querySelector('.rail b'), steps = [...document.querySelectorAll('.step')];
 function onScroll() {
   if (!road) return;
@@ -48,6 +49,8 @@ function onScroll() {
   const p = clamp((innerHeight * 0.6 - r.top) / Math.max(1, r.height));
   fill.style.clipPath = `inset(0 -20px ${((1 - p) * 100).toFixed(2)}% -20px)`;
   for (const st of steps) st.classList.toggle('lit', st.getBoundingClientRect().top < innerHeight * 0.6);
+  // Hızlı kaydırmada ya da bağlantıyla aşağı atlanınca araya düşen bölümler de görünür olsun
+  for (const el of pending) if (!el.classList.contains('in') && el.getBoundingClientRect().top < innerHeight) el.classList.add('in');
   if (calm) draw(0);
 }
 addEventListener('scroll', onScroll, { passive: true });
