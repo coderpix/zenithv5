@@ -198,7 +198,7 @@
           <p>Fark etmek ilk adım; yol, fark edileni değiştirmekle sürer. Bu durakta tasavvuf temelli, dua eşliğinde yapılan manevi destek çalışmaları var. Üç kapıdan geçilir:</p>
         </header>
         <div class="rcards">
-          <section class="rcard reveal">
+          <section class="rcard reveal" data-path="bioenerji">
             <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
               <path d="M-1.45 .67A1.5 1.5 0 0 0 1.45 .67"/>
               <path d="M0 .15C.75-.35.6-1.25 0-1.9C-.6-1.25-.75-.35 0 .15Z"/>
@@ -207,6 +207,7 @@
             <p class="gate-num">II·1</p>
             <h3>Bioenerji ve dua</h3>
             <p>Beden ve ruh hâlinde biriken ağırlıkları fark edip dengeye gelmek için dua eşliğinde yapılan çalışmalar. Taşıdığını sandığın yükün ne kadarı gerçekten senin?</p>
+            <button class="rcard-more" type="button">Yan yola gir</button>
           </section>
           <section class="rcard reveal">
             <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
@@ -290,6 +291,71 @@
       </ol>
     </section>
   </main>
+
+  <!-- Yan yol (patika): bir kartın ayrıntısı. Ana yol bozulmaz; panel açılır, "Ana yola dön" ile tam kalınan yere dönülür.
+       TASLAK METİN: hizmet ayrıntıları kesinleşince güncellenecek. -->
+  <div class="patika-veil" id="patikaVeil" aria-hidden="true"></div>
+  <svg class="patika-branch" id="patikaBranch" aria-hidden="true"><path id="patikaBranchPath"/></svg>
+  <aside class="patika" id="bioenerji" data-tone="donusum" role="dialog" aria-modal="true" aria-labelledby="bioenerjiTitle" aria-hidden="true" tabindex="-1">
+    <div class="patika-scroll" data-lenis-prevent>
+      <button class="patika-close" type="button" aria-label="Ana yola dön"><span>Ana yola dön</span><i aria-hidden="true">✕</i></button>
+      <header class="patika-head">
+        <svg class="patika-sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
+          <path d="M-1.45 .67A1.5 1.5 0 0 0 1.45 .67"/>
+          <path d="M0 .15C.75-.35.6-1.25 0-1.9C-.6-1.25-.75-.35 0 .15Z"/>
+          <path d="M0-.25C.25-.55.22-.95 0-1.2C-.22-.95-.25-.55 0-.25Z"/>
+        </g></svg>
+        <p class="eyebrow">Yan yol · II. Durak · Dönüşüm</p>
+        <h2 id="bioenerjiTitle">Bioenerji <em>ve dua</em></h2>
+        <p class="patika-lead">Taşıdığını sandığın yükün ne kadarı gerçekten senin? Bu patika, o soruyu dua eşliğinde, sakin bir hâlde sormaya davet eder.</p>
+      </header>
+
+      <div class="patika-road">
+        <div class="patika-rail" aria-hidden="true"><b></b></div>
+
+        <section class="pstep">
+          <span class="pnode" aria-hidden="true"></span>
+          <p class="pnum">01 · Nedir</p>
+          <h3>Durup kendi hâline bakmak</h3>
+          <p>Günlük hayatın telaşında biriken yorgunluk, dağınıklık ve ağırlık çoğu zaman fark edilmeden taşınır. Bu çalışmada, tasavvuf geleneğinin dua ve tefekkür anlayışıyla, beden ve ruh hâline dikkatle bakılır. Amaç bir şeyi "gidermek" değil; ne taşıdığını fark etmek ve dengeye doğru bir adım atmaktır.</p>
+        </section>
+
+        <section class="pstep">
+          <span class="pnode" aria-hidden="true"></span>
+          <p class="pnum">02 · Nasıl ilerler</p>
+          <h3>Üç adımda bir oturum</h3>
+          <ol class="pflow">
+            <li><b>Ön görüşme.</b> Neden geldiğin, beklentilerin, yöntem ve sınırlar konuşulur. Çalışmanın sana uygun olmadığı düşünülürse yapılmaz.</li>
+            <li><b>Çalışma.</b> Sakin bir ortamda, dua eşliğinde. Neyin nasıl yapılacağı önceden anlatılır; istediğin an durabilirsin.</li>
+            <li><b>Paylaşım.</b> Fark ettiklerin üzerine birlikte konuşulur. Devam edip etmeyeceğine sen karar verirsin.</li>
+          </ol>
+        </section>
+
+        <section class="pstep">
+          <span class="pnode" aria-hidden="true"></span>
+          <p class="pnum">03 · Kimler için</p>
+          <h3>Durmak isteyenler için</h3>
+          <p>Kendini yorgun, dağınık ya da ağır hissedip bunun üzerine düşünmek isteyen, 18 yaş ve üzeri herkes için. Mizaç analizinde fark ettiklerini bir adım ileri taşımak isteyenler de bu patikadan yürüyebilir.</p>
+        </section>
+
+        <section class="pstep">
+          <span class="pnode" aria-hidden="true"></span>
+          <p class="pnum">04 · Sınırlar</p>
+          <h3>Baştan açıkça</h3>
+          <ul class="plimits">
+            <li>Bu çalışma tıbbi veya psikolojik tanı ve tedavinin yerine geçmez.</li>
+            <li>Süren bir tedavin varsa bırakma; sağlık sorunlarında mutlaka bir uzmana başvur.</li>
+            <li>Kesin sonuç vaadi yoktur; gaybı yalnız Allah bilir.</li>
+          </ul>
+        </section>
+      </div>
+
+      <footer class="patika-end">
+        <button class="patika-cta" type="button" disabled>Ön görüşme iste <span>Yakında</span></button>
+        <button class="patika-back" type="button">Ana yola dön</button>
+      </footer>
+    </div>
+  </aside>
 
   <footer>
     <div class="foot-end">

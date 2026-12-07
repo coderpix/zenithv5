@@ -375,3 +375,92 @@ body.is-light .copy h2,body.is-light .copy p,body.is-light .flow-steps li{text-s
   .rcard{grid-template-columns:56px 1fr;column-gap:14px}
   .rcard .sym{width:56px;height:56px}
 }
+
+/* ---------- Yan yol (patika): kartın ayrıntısı ----------
+   Ana yoldan noktalı bir kol ayrılır, sağdan bir panel kayar; arkada galaksi bulanıklaşır. Telefonda panel alttan açılır. */
+.rcard[data-path]{cursor:pointer}
+.rcard-more{position:relative;display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:0;background:none;border:0;cursor:pointer;
+  font:600 10.5px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--c)}
+.rcard-more::after{content:"";width:34px;height:2px;background:radial-gradient(circle,currentColor .9px,transparent 1.3px) 0 50%/5px 2px repeat-x;transition:width .5s}
+.rcard:hover .rcard-more::after,.rcard-more:focus-visible::after{width:54px}
+
+.patika-veil{position:fixed;inset:0;z-index:30;background:#03040a8c;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .7s}
+.patika-branch{position:fixed;inset:0;width:100%;height:100%;z-index:31;pointer-events:none;overflow:visible}
+.patika-branch path{fill:none;stroke:#bdf0ff;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:0 9;filter:drop-shadow(0 0 4px #3fc9f5);
+  clip-path:inset(0 100% 0 0);transition:clip-path 1s cubic-bezier(.6,0,.2,1)}
+.patika{--c:#bdf0ff;--g:#3fc9f5;--g2:#b06bff;position:fixed;top:0;right:0;bottom:0;z-index:32;width:min(640px,94vw);
+  background:linear-gradient(170deg,#0b1020f2,#05060cf7 60%);border-left:1px solid #6fd6ff2e;box-shadow:-40px 0 120px -40px #3fc9f566;
+  transform:translateX(104%);transition:transform .9s cubic-bezier(.7,0,.15,1);visibility:hidden}
+.patika::before{content:"";position:absolute;inset:0 0 auto;height:340px;pointer-events:none;
+  background:radial-gradient(60% 100% at 30% 0,#3fc9f522,transparent 70%),radial-gradient(50% 80% at 90% 10%,#b06bff1c,transparent 70%)}
+.patika-scroll{position:relative;height:100%;overflow-y:auto;overscroll-behavior:contain;padding:clamp(28px,5vw,56px) clamp(24px,4.6vw,60px) 60px}
+html.patika-open .patika{transform:none;visibility:visible}
+html.patika-open .patika-veil{opacity:1;pointer-events:auto}
+html.patika-open .patika-branch path{clip-path:inset(0 0 0 0)}
+html.patika-closing .patika{visibility:visible}
+
+.patika-close{position:sticky;top:0;z-index:2;float:right;display:inline-flex;align-items:center;gap:12px;padding:10px 16px;border-radius:99px;cursor:pointer;
+  background:#05060ccc;border:1px solid #6fd6ff40;color:var(--c);font:600 10.5px var(--sans);letter-spacing:.24em;text-transform:uppercase;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.patika-close i{font-style:normal;font-size:12px;letter-spacing:0}
+.patika-close:hover{border-color:var(--c)}
+.patika-head{clear:both;padding-top:22px}
+.patika-sym{display:block;width:120px;height:120px;margin:0 0 22px -6px;overflow:visible}
+.patika .dots{stroke:var(--c);stroke-width:.09;stroke-dasharray:0 .19;filter:drop-shadow(0 0 4px var(--g))}
+.patika .eyebrow{color:#9fe6ff}
+.patika h2{font-size:clamp(40px,5vw,66px);margin:12px 0 16px}
+.patika h2 em{color:#9fe6ff}
+.patika-lead{font:italic 400 clamp(19px,1.8vw,23px)/1.45 var(--serif);color:var(--fg)!important;max-width:34ch!important}
+
+.patika-road{position:relative;margin-top:46px;padding-left:44px}
+.patika-rail{position:absolute;top:6px;bottom:6px;left:9px;width:4px}
+.patika-rail::before,.patika-rail b{content:"";position:absolute;inset:0;background:radial-gradient(circle,currentColor 1.1px,transparent 1.6px) 50% 0/4px 11px repeat-y}
+.patika-rail::before{color:#6fd6ff38}
+.patika-rail b{color:var(--c);clip-path:inset(0 -20px 100% -20px);filter:drop-shadow(0 0 4px var(--g))}
+.pstep{position:relative;padding-bottom:44px}
+.pnode{position:absolute;left:-44px;top:2px;width:22px;height:22px;border-radius:50%;border:1px solid #6fd6ff66;background:#070a14}
+.pnode::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--g);opacity:.35;transition:opacity .6s,box-shadow .6s}
+.pstep.lit .pnode::after{opacity:1;box-shadow:0 0 14px 2px var(--g)}
+.pnum{font:600 10.5px var(--sans)!important;letter-spacing:.3em;text-transform:uppercase;color:#9fe6ff!important;margin-bottom:8px}
+.pstep h3{font-size:clamp(24px,2.2vw,30px);margin-bottom:10px}
+.pstep p:not(.pnum),.pflow li,.plimits li{font-size:15px;color:var(--muted);max-width:none!important}
+.pflow{list-style:none;display:grid;gap:10px;counter-reset:f}
+.pflow li{position:relative;padding:14px 16px 14px 50px;border-radius:14px;background:#0a0e1acc;border:1px solid #6fd6ff1f}
+.pflow li::before{counter-increment:f;content:counter(f);position:absolute;left:14px;top:14px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  font:italic 400 14px var(--serif);color:var(--c);border:1px solid #6fd6ff55}
+.pflow b{font-weight:600;color:var(--fg)}
+.plimits{list-style:none;display:grid;gap:8px;padding:16px 18px;border-radius:14px;border:1px solid #d9ae6233;background:#0d0b08aa}
+.plimits li{position:relative;padding-left:18px}
+.plimits li::before{content:"";position:absolute;left:0;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+
+.patika-end{display:flex;flex-wrap:wrap;gap:12px;padding-top:8px;padding-left:44px}
+.patika-cta,.patika-back{padding:15px 24px;border-radius:99px;font:600 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;cursor:pointer}
+.patika-cta{border:1px solid #6fd6ff55;background:#3fc9f514;color:var(--c)}
+.patika-cta:disabled{cursor:default;opacity:.75}
+.patika-cta span{margin-left:8px;padding:2px 8px;border-radius:99px;border:1px solid #6fd6ff55;font-size:9px}
+.patika-back{border:1px solid #d9ae6288;background:#04060b80;color:var(--gold)}
+.patika-back:hover{border-color:var(--gold-2)}
+
+/* İçerik sırayla belirir */
+.patika .patika-head,.patika .pstep,.patika .patika-end{opacity:0;transform:translateY(24px);transition:opacity .8s,transform .9s cubic-bezier(.2,.7,.2,1)}
+html.patika-open .patika .patika-head,html.patika-open .patika .pstep,html.patika-open .patika .patika-end{opacity:1;transform:none}
+html.patika-open .patika .patika-head{transition-delay:.45s}
+html.patika-open .patika .pstep:nth-child(2){transition-delay:.6s}
+html.patika-open .patika .pstep:nth-child(3){transition-delay:.72s}
+html.patika-open .patika .pstep:nth-child(4){transition-delay:.84s}
+html.patika-open .patika .pstep:nth-child(5){transition-delay:.96s}
+html.patika-open .patika .patika-end{transition-delay:1.05s}
+@media (prefers-reduced-motion:no-preference){.patika .dots{animation:flow 6s linear infinite}}
+@media (prefers-reduced-motion:reduce){.patika,.patika-veil,.patika .patika-head,.patika .pstep,.patika .patika-end{transition:none}}
+
+@media (max-width:860px){
+  .patika-branch{display:none}
+  .patika{top:auto;left:0;width:100%;height:92vh;height:92dvh;border-left:0;border-top:1px solid #6fd6ff2e;border-radius:26px 26px 0 0;transform:translateY(104%)}
+  .patika-scroll{padding:22px 20px 48px}
+  .patika-sym{width:88px;height:88px}
+  .patika-road{padding-left:38px}
+  .pnode{left:-38px}
+  .patika-end{padding-left:0}
+  .patika-end button{flex:1 1 100%}
+}
+.patika-scroll{scrollbar-width:thin;scrollbar-color:#6fd6ff40 transparent}
+@media (max-width:980px){.rcard-more{grid-column:2/-1;justify-self:start}}

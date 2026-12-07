@@ -1034,6 +1034,7 @@ addEventListener('keydown', (e) => {
   const down = (e.code === 'Space' && !e.shiftKey) || e.code === 'PageDown';
   const up = (e.code === 'Space' && e.shiftKey) || e.code === 'PageUp';
   if (!down && !up) return;
+  if (openPath) return;            // yan yol açıkken boşluk tuşu paneli kaydırır
   e.preventDefault();
   const vh = innerHeight;
   const from = keyTarget ?? scrollY;
@@ -1049,6 +1050,65 @@ addEventListener('keydown', (e) => {
   lenis.scrollTo(to, { duration, easing: (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2) });
   clearTimeout(keyTimer);
   keyTimer = setTimeout(() => { keyTarget = null; }, duration * 1000 + 80);
+});
+
+/* ================= Yan yol (patika) =================
+   Kart tıklanınca ana hattan karta noktalı bir kol uzanır, panel açılır. Ana yol yerinde kalır:
+   kaydırma durur, panel kendi içinde kayar; "Ana yola dön" (ya da Esc, geri tuşu) ile kalınan yere dönülür. */
+const veil = $('#patikaVeil'), branchPath = $('#patikaBranchPath');
+let openPath = null, openCard = null;
+function drawBranch(card, x1) {
+  const r = card.getBoundingClientRect(), rail = $('.road-rail').getBoundingClientRect();
+  const x0 = rail.left + rail.width / 2, y0 = r.top + Math.min(r.height / 2, 120);
+  const y1 = innerHeight * 0.32;
+  const mx = (x0 + x1) / 2;
+  branchPath.setAttribute('d', `M${x0.toFixed(1)} ${y0.toFixed(1)} C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`);
+}
+function openPatika(id, card, push = true) {
+  const panel = document.getElementById(id);
+  if (!panel || openPath) return;
+  openPath = panel; openCard = card;
+  panel.setAttribute('aria-hidden', 'false');
+  // Kol, panelin açık hâldeki sol kenarına uzanır (panel henüz ekran dışında olduğundan konumu hesaplanır)
+  if (card) drawBranch(card, innerWidth - Math.min(640, innerWidth * 0.94));
+  requestAnimationFrame(() => root.classList.add('patika-open'));
+  if (lenis) lenis.stop();
+  panel.querySelector('.patika-scroll').scrollTop = 0;
+  patikaScroll();
+  if (push) history.pushState({ patika: id }, '', `#${id}`);
+  setTimeout(() => panel.querySelector('.patika-close').focus({ preventScroll: true }), 500);
+}
+function closePatika(fromPop = false) {
+  if (!openPath) return;
+  const panel = openPath, card = openCard;
+  openPath = null; openCard = null;
+  root.classList.remove('patika-open');
+  root.classList.add('patika-closing');
+  panel.setAttribute('aria-hidden', 'true');
+  setTimeout(() => root.classList.remove('patika-closing'), 900);
+  if (lenis && !locked) lenis.start();
+  if (!fromPop && history.state && history.state.patika) history.back();
+  if (card) card.querySelector('.rcard-more')?.focus({ preventScroll: true });
+}
+// Panel içi hat: okudukça dolar, geçilen düğümler yanar
+function patikaScroll() {
+  if (!openPath) return;
+  const road = openPath.querySelector('.patika-road');
+  const rr = road.getBoundingClientRect();
+  const p = clamp((innerHeight * 0.6 - rr.top) / Math.max(1, rr.height));
+  openPath.querySelector('.patika-rail b').style.clipPath = `inset(0 -20px ${((1 - p) * 100).toFixed(2)}% -20px)`;
+  for (const st of openPath.querySelectorAll('.pstep')) st.classList.toggle('lit', st.getBoundingClientRect().top < innerHeight * 0.6);
+}
+for (const sc of $$('.patika-scroll')) sc.addEventListener('scroll', patikaScroll, { passive: true });
+for (const card of $$('.rcard[data-path]')) {
+  card.addEventListener('click', () => openPatika(card.dataset.path, card));
+}
+for (const b of $$('.patika-close, .patika-back')) b.addEventListener('click', () => closePatika());
+veil.addEventListener('click', () => closePatika());
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && openPath) closePatika(); });
+addEventListener('popstate', () => {
+  if (openPath) closePatika(true);
+  else if (history.state && history.state.patika) openPatika(history.state.patika, $(`.rcard[data-path="${history.state.patika}"]`), false);
 });
 
 /* ================= Ana döngü ================= */
@@ -1209,5 +1269,17 @@ if (renderer) renderer.compile(scene, camera);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => { sceneReady = true; });
 window.zenithV2 = true;
+// Doğrudan patika linki (ör. #bioenerji): kapı açıksa karta gidilir ve yan yol açılır
+{
+  const id = location.hash.slice(1), card = id && $(`.rcard[data-path="${id}"]`);
+  if (card) {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!locked) setTimeout(() => {
+      const y = card.getBoundingClientRect().top + scrollY - innerHeight * 0.3;
+      if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y);
+      setTimeout(() => openPatika(id, card), 400);
+    }, calm ? 300 : 3400);
+  }
+}
 if (calm) openSite();
 else requestAnimationFrame(loaderTick);
