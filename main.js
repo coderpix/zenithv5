@@ -926,7 +926,8 @@ function sections() {
   }
   // Sayfa içi yol: yıldız tozu hattı ekranın ortasına kadar dolar, ucunda bir kıvılcım yürür
   const p = clamp((y + vh * 0.55 - roadTop) / roadH);
-  roadFill.style.transform = `scaleY(${p.toFixed(4)})`;
+  // Sıkıştırma (scaleY) noktalı deseni bozar, noktalar birleşip kaybolur; hat kırpılarak açılır
+  roadFill.style.clipPath = `inset(0 -24px ${((1 - p) * 100).toFixed(2)}% -24px)`;
   roadSpark.style.transform = `translateY(${(p * roadH).toFixed(1)}px)`;
   roadSpark.style.opacity = p > 0.002 && p < 0.998 ? 1 : 0;
   // Yol okunurken galaksi biraz geri çekilir (karartma); yol bitince yeniden açılır

@@ -293,7 +293,7 @@ body.is-light .copy h2,body.is-light .copy p,body.is-light .flow-steps li{text-s
 .road-rail::before,.road-rail b{content:"";position:absolute;inset:0;
   background:radial-gradient(circle,currentColor 1.1px,transparent 1.6px) 50% 0/4px 11px repeat-y}
 .road-rail::before{color:#d9ae6240;-webkit-mask:linear-gradient(transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(transparent,#000 6%,#000 94%,transparent)}
-.road-rail b{color:var(--gold-2);transform-origin:50% 0;transform:scaleY(0);filter:drop-shadow(0 0 4px #e8a94a) drop-shadow(0 0 10px #e8a94a88)}
+.road-rail b{color:var(--gold-2);clip-path:inset(0 -24px 100% -24px);filter:drop-shadow(0 0 4px #e8a94a) drop-shadow(0 0 10px #e8a94a88)}
 .road-rail i{position:absolute;top:0;left:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff6e4;opacity:0;
   box-shadow:0 0 10px 3px #ffe3a6,0 0 34px 10px #e8a94a88;transition:opacity .4s}
 
