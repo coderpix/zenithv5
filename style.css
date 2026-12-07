@@ -1,0 +1,377 @@
+:root{
+  --night:#04060b; --gold:#d9ae62; --gold-2:#ffe3a6; --ivory:#f6efe0; --ink:#1d1710;
+  --serif:'Cormorant Garamond',Georgia,serif; --sans:'Manrope','Segoe UI',sans-serif;
+  --pad:clamp(20px,6vw,104px);
+  --fg:var(--ivory); --muted:#d8ccb4cc;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--night);overflow-x:hidden;overflow-x:clip}   /* telefonda sağa sola kayma açılmasın */
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
+html.is-loading{overflow:hidden}
+body{color:var(--fg);font:300 17px/1.7 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;transition:color .8s}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+svg use{fill:none;stroke:currentColor}
+/* Sona doğru sayfa aydınlanınca yazılar koyulaşır */
+body.is-light{--fg:var(--ink);--muted:#4a3f2dcc}
+
+/* ---------- 3D dünya ve katmanlar ---------- */
+#world{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:0;display:block;background:radial-gradient(80% 60% at 50% 40%,#0c1022,var(--night))}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 55%,#000a);transition:opacity 1s}
+body.is-light .vignette{opacity:0}
+.grain{position:fixed;inset:0;z-index:30;pointer-events:none;opacity:.06;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain .9s steps(5) infinite}
+/* Gren katmanı ekranın dışına taşmaz: katman yerinde durur, desen kayar (taşan sabit katman telefonda yana kaydırma açıyordu) */
+@keyframes grain{0%{background-position:0 0}25%{background-position:-60px 45px}50%{background-position:50px -70px}75%{background-position:-35px -25px}100%{background-position:0 0}}
+main,footer{position:relative;z-index:2}
+
+/* ---------- Açılış ---------- */
+.loader{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--night);color:var(--ivory);
+  transition:opacity 1.1s ease,visibility 1.1s}
+.loader.done{opacity:0;visibility:hidden}
+.loader-name{font:300 clamp(56px,9vw,120px)/1 var(--serif);letter-spacing:.3em;padding-left:.3em}
+.loader-status{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);min-height:1.7em}
+.loader-bar{width:min(260px,60vw);height:1px;background:#ffffff1f}
+.loader-bar b{display:block;height:100%;background:var(--gold);transform-origin:0 50%;transform:scaleX(0)}
+.loader-count{position:absolute;left:var(--pad);bottom:clamp(18px,4vw,44px);font:300 clamp(64px,10vw,150px)/1 var(--serif);color:#d9ae6233;font-variant-numeric:tabular-nums}
+.loader-skip{position:absolute;right:var(--pad);bottom:clamp(26px,4vw,56px);background:none;border:0;color:#cdbf9f;font:500 11px var(--sans);letter-spacing:.3em;text-transform:uppercase;cursor:pointer}
+.loader-skip:hover{color:var(--gold)}
+
+/* ---------- Üst menü ---------- */
+.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:22px var(--pad);color:var(--fg);transition:color .8s}
+.top::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .5s,background .8s;background:#04060bb8;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.top.solid::before{opacity:1}
+body.is-light .top::before{background:#f6efe0d9}
+.hud.away{opacity:0}
+.brand{display:flex;align-items:center;gap:10px;font:500 24px var(--serif);letter-spacing:.08em}
+.brand svg{width:20px;height:20px;color:var(--gold);stroke-width:1.4}
+.top nav{display:flex;gap:30px;font-size:12px;font-weight:500;letter-spacing:.18em;text-transform:uppercase}
+/* Harfleri yukarı kayan bağlantılar */
+[data-roll]{position:relative;display:inline-block;overflow:hidden;line-height:1.4;vertical-align:bottom}
+[data-roll]>span{display:inline-block;transition:transform .55s cubic-bezier(.7,0,.2,1)}
+[data-roll]::after{content:attr(data-roll);position:absolute;left:0;top:100%;color:var(--gold);transition:transform .55s cubic-bezier(.7,0,.2,1)}
+[data-roll]:hover>span,[data-roll]:hover::after{transform:translateY(-100%)}
+
+/* ---------- Alt bilgi şeridi ---------- */
+.hud{position:fixed;left:var(--pad);right:var(--pad);bottom:22px;z-index:20;display:flex;align-items:center;gap:22px;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);transition:color .8s,opacity .6s}
+.hud-gate{display:flex;align-items:center;gap:12px;white-space:nowrap;min-width:0}
+.hud-gate #hudNum{font:italic 400 20px/1 var(--serif);letter-spacing:.04em;color:var(--gold)}
+.hud-gate i{width:22px;height:1px;background:currentColor;opacity:.5}
+.hud-gate #hudName{overflow:hidden;text-overflow:ellipsis}
+.hud-line{flex:1;height:1px;background:#8886;position:relative}
+.hud-line b{position:absolute;inset:-.5px 0;background:var(--gold);transform-origin:0 50%;transform:scaleX(0)}
+.hud-hint{white-space:nowrap}
+
+/* ---------- Ortak tipografi ---------- */
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.4em;text-transform:uppercase;color:var(--gold)}
+body.is-light .eyebrow{color:#8a6118}
+em{font-style:italic;color:var(--gold)}
+body.is-light em{color:#8a6118}
+h2{font:300 clamp(44px,6.4vw,112px)/1 var(--serif);letter-spacing:-.02em;margin:20px 0 26px;text-wrap:balance}
+h3{font:400 clamp(24px,2.2vw,32px)/1.2 var(--serif)}
+section p:not(.eyebrow):not(.gate-num){color:var(--muted);max-width:46ch}
+.small{font-size:13px;margin-top:30px}
+
+/* Harf harf beliren başlıklar */
+.split .w{display:inline-block;white-space:nowrap}
+.split .c{display:inline-block;opacity:0;filter:blur(14px);transform:translateY(.5em) scale(1.1);
+  transition:opacity 1s cubic-bezier(.2,.65,.2,1),filter 1s,transform 1.1s cubic-bezier(.2,.65,.2,1);transition-delay:calc(var(--i) * 28ms)}
+.split.in .c{opacity:1;filter:blur(0);transform:none}
+
+/* ---------- Bölümler ---------- */
+.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 var(--pad)}
+.hero .mega{font:300 clamp(96px,21vw,360px)/.85 var(--serif);letter-spacing:-.04em;margin:18px 0 26px;
+  background:linear-gradient(180deg,#fff8e6 20%,#d9ae62 75%,#8a6118);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .mega .c{color:transparent}
+.hero-lead{font:italic 300 clamp(22px,2.4vw,34px)/1.35 var(--serif);color:var(--fg)!important;max-width:30ch!important}
+.hero-note{margin-top:18px;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+
+.door-sec{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--pad) 18vh}
+.door-sec h2,.door-sec p{text-shadow:0 0 24px #000,0 0 10px #000b}
+@media (min-width:861px){#kapi h2,#kapi p{max-width:min(30vw,480px)}}
+.door-open{align-items:flex-end;text-align:right}
+.door-open p{margin-left:auto}
+.door-open{min-height:160vh}
+.intro{min-height:90vh;display:flex;flex-direction:column;justify-content:center;padding:0 var(--pad)}
+
+.gate{min-height:100vh;display:flex;align-items:center;padding:0 var(--pad)}
+.gate:nth-of-type(even){justify-content:flex-end;text-align:right}
+.gate:nth-of-type(even) p{margin-left:auto}
+.gate article{max-width:min(460px,38vw);will-change:opacity,transform}
+.gate-num{font:300 clamp(90px,12vw,190px)/.8 var(--serif);color:transparent;-webkit-text-stroke:1px var(--gate,#d9ae62);opacity:.9;margin-bottom:10px}
+.gate h3{font:400 clamp(34px,3.6vw,58px)/1.05 var(--serif);margin-bottom:14px;color:var(--fg)}
+
+.arrive{min-height:110vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 var(--pad)}
+.arrive p{margin-inline:auto}
+.arrive h2,.arrive p{text-shadow:0 0 30px #000,0 0 12px #000c}
+.arrive p:not(.eyebrow){color:var(--fg)}
+
+.flow,.works,.rules{padding:clamp(100px,13vw,190px) var(--pad)}
+.flow-track{position:relative;margin-top:70px}
+.flow-line{position:absolute;left:0;right:0;top:34px;width:100%;height:40px;overflow:visible}
+.flow-line path{fill:none;stroke:var(--gold);stroke-width:1.2;stroke-dasharray:1;stroke-dashoffset:1;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 6px #e8a94a)}
+.flow-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,4vw,60px);position:relative}
+.flow-steps li{padding-top:90px;position:relative;opacity:.25;transition:opacity .8s}
+.flow-steps li.on{opacity:1}
+.flow-steps span{position:absolute;top:30px;left:0;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:italic 400 20px var(--serif);color:var(--ink);background:var(--gold);box-shadow:0 0 0 8px #d9ae6222,0 0 30px #e8a94a}
+.flow-steps h3{margin-bottom:10px}
+
+.cards{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:60px}
+.cards li,.rule-list li{position:relative;padding:40px 34px;border-radius:20px;background:#080a12a6;border:1px solid #d9ae6230;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;transition:border-color .4s,background .8s}
+body.is-light .cards li,body.is-light .rule-list li{background:#fffdf6b3;border-color:#8a611833}
+.cards li::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),#d9ae6226,transparent 60%)}
+.cards li:hover::before{opacity:1}
+.cards li:hover{border-color:#d9ae6266}
+.cards h3,.rule-list h3{margin-bottom:12px;color:var(--fg)}
+.cards p,.rule-list p{font-size:15px}
+
+.rule-list{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:60px}
+.rule-list span{display:block;font:italic 300 46px/1 var(--serif);color:var(--gold);margin-bottom:28px}
+body.is-light .rule-list span{color:#8a6118}
+
+footer{padding:40px var(--pad) 90px;color:var(--fg)}
+.foot-mega{font:300 clamp(110px,26vw,440px)/.8 var(--serif);letter-spacing:-.04em;text-align:center;
+  background:linear-gradient(180deg,#b28836,#1d1710);-webkit-background-clip:text;background-clip:text;color:transparent;
+  transform:translateY(30%);opacity:0;transition:transform 1.4s cubic-bezier(.2,.7,.1,1),opacity 1.2s}
+.foot-mega.in{transform:none;opacity:1}
+.foot-row{display:flex;gap:30px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:40px;font-size:12.5px;color:var(--muted)}
+.foot-row p:nth-child(2){max-width:60ch}
+.foot-link{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--fg)}
+
+/* ---------- İmleç ---------- */
+.cursor{display:none}
+.has-cursor .cursor{display:block;position:fixed;left:0;top:0;z-index:60;width:30px;height:30px;margin:-15px 0 0 -15px;border:1px solid #d9ae62b0;border-radius:50%;pointer-events:none;mix-blend-mode:difference;transition:width .35s,height .35s,margin .35s,background .35s}
+.has-cursor .cursor.big{width:70px;height:70px;margin:-35px 0 0 -35px;background:#d9ae6226}
+
+/* ---------- WebGL yoksa ---------- */
+.no-webgl #world{background:radial-gradient(70% 60% at 50% 30%,#2a1d45,var(--night) 70%)}
+
+@media (max-width:860px){
+  .top nav{display:none}
+  .gate,.gate:nth-of-type(even){justify-content:flex-start;text-align:left;align-items:flex-end;padding-bottom:20vh}
+  .gate:nth-of-type(even) p{margin-left:0}
+  .gate article{max-width:none}
+  .flow-steps,.cards,.rule-list{grid-template-columns:1fr}
+  .flow-line{display:none}
+  .flow-steps li{opacity:1;padding-top:70px}
+  .hud-hint{display:none}
+  .grain{animation:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .grain{animation:none}
+  .split .c{opacity:1;filter:none;transform:none;transition:none}
+  .foot-mega{opacity:1;transform:none}
+}
+
+/* V3 girişi: başlık üstte, cümleler altta, ortadaki kapı açık kalır */
+.hero{justify-content:flex-start;padding-top:clamp(84px,12vh,130px);padding-bottom:clamp(60px,10vh,110px)}
+.hero .mega{font-size:clamp(78px,12.5vw,210px);margin:12px 0 0}
+.hero-lead{margin-top:auto;text-shadow:0 0 24px #000,0 0 10px #000b}
+.hero-note{text-shadow:0 0 14px #000}
+@media (max-width:860px){
+  .hero{padding-top:96px;padding-bottom:70px}
+  .hero .mega{font-size:clamp(64px,22vw,110px)}
+}
+
+/* Son kısım: uzay teması sürer, galaksi yukarıdan görünür */
+footer{padding-top:clamp(120px,16vw,220px)}
+.foot-end{text-align:center;margin-bottom:clamp(40px,6vw,80px)}
+.foot-line{font:italic 300 clamp(30px,3.6vw,56px)/1.2 var(--serif);margin:16px 0 34px;text-shadow:0 0 24px #000}
+.foot-back{display:inline-block;padding:14px 30px;border:1px solid #d9ae6288;border-radius:99px;font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);background:#04060b80;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.foot-back:hover{border-color:var(--gold-2)}
+.foot-mega{background:linear-gradient(180deg,#fff3d6 15%,#e8bd6e 60%,#8a6118);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 40px #e8a94a55)}
+.foot-row{border-top:1px solid #d9ae6226;padding-top:26px}
+.works,.rules,.flow{text-shadow:0 0 22px #000a}
+
+/* Anahtar: kapının yanında süzülen kayıt kartı */
+.key-sec{min-height:120vh;display:flex;align-items:center;justify-content:flex-end;padding:90px var(--pad)}
+.key-card{position:relative;width:min(440px,100%);padding:28px 28px 22px;border-radius:24px;background:linear-gradient(160deg,#0d1124d9,#06080fd9);border:1px solid #d9ae6240;
+  box-shadow:0 0 0 1px #ffffff08 inset,0 30px 80px -30px #000,0 0 60px -20px #e8a94a55;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:grid;gap:11px}
+.key-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(140deg,#ffe3a6aa,transparent 35%,transparent 65%,#d9ae6288);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.key-card h2{font-size:clamp(34px,3.2vw,48px);margin:2px 0 0}
+.key-card .key-lead{font-size:14px;color:var(--muted);margin-bottom:4px}
+.key-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.key-card label{display:grid;gap:7px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#cdbf9f}
+.key-card input:not([type=checkbox]){width:100%;padding:11px 14px;border-radius:12px;border:1px solid #d9ae6233;background:#03050ccc;color:var(--ivory);font:400 15px var(--sans);letter-spacing:0;text-transform:none;outline:none;transition:border-color .3s,box-shadow .3s;color-scheme:dark}
+.key-card input::placeholder{color:#8c8270}
+.key-card input:focus{border-color:var(--gold);box-shadow:0 0 0 3px #d9ae6233,0 0 18px #e8a94a44}
+.key-card input.bad{border-color:#e0707099}
+.key-pass{position:relative}
+.key-show{position:absolute;right:10px;bottom:9px;background:none;border:0;color:var(--gold);font:600 10px var(--sans);letter-spacing:.18em;text-transform:uppercase;cursor:pointer;padding:6px}
+.key-check{grid-template-columns:auto 1fr!important;align-items:start;gap:10px!important;text-transform:none!important;letter-spacing:0!important;font-weight:400!important;font-size:12.5px!important;color:var(--muted)!important;cursor:pointer}
+.key-check input{appearance:none;width:18px;height:18px;margin-top:1px;border:1px solid #d9ae6288;border-radius:5px;background:#03050c;display:grid;place-items:center;cursor:pointer}
+.key-check input:checked{background:var(--gold)}
+.key-check input:checked::after{content:"";width:9px;height:5px;border:2px solid #1d1710;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.key-error{min-height:1em;font-size:12.5px;color:#f0a0a0}
+.key-submit{position:relative;overflow:hidden;padding:15px;border:0;border-radius:99px;background:linear-gradient(180deg,#f2cf8a,#d9ae62 60%,#b8873a);color:#1d1710;font:600 14px var(--sans);letter-spacing:.08em;cursor:pointer;box-shadow:0 10px 40px -12px #e8a94acc}
+.key-submit::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff7 50%,transparent 65%);transform:translateX(-130%);animation:keySheen 3.4s ease-in-out infinite}
+@keyframes keySheen{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+.key-guest{justify-self:center;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#cdbf9f;border-bottom:1px solid #cdbf9f55;padding-bottom:2px}
+.key-guest:hover{color:var(--gold)}
+.key-note{font-size:11.5px!important;line-height:1.5;color:#9a8f7a!important;text-align:center}
+.key-card.sent{border-color:#d9ae62aa}
+/* Kilit: anahtar verilene kadar sayfa formda biter */
+html.locked main{overflow:clip}
+html.locked footer{display:none}
+.key-card.knock{animation:keyKnock .9s ease-out}
+@keyframes keyKnock{0%{box-shadow:0 0 0 1px #ffffff08 inset,0 0 0 0 #e8bd6e00}30%{box-shadow:0 0 0 1px #ffffff08 inset,0 0 0 6px #e8bd6e55,0 0 90px -10px #e8a94aaa}100%{box-shadow:0 0 0 1px #ffffff08 inset,0 30px 80px -30px #000,0 0 60px -20px #e8a94a55}}
+@media (max-width:860px){
+  .key-sec{justify-content:center;align-items:flex-end;padding:90px 16px 12vh;min-height:110vh}
+  .key-card{padding:26px 20px 22px}
+}
+@media (prefers-reduced-motion:reduce){.key-submit::after{animation:none}}
+
+/* ---------- Okunurluk ----------
+   Yazılar parlak galaksinin ve kapı parçacıklarının üstüne düşebiliyor.
+   Kutu yerine her metin bloğunun arkasına kenarları kaybolan koyu bir hâle konur;
+   gövde yazıları biraz kalınlaşır ve saydamlığı kalkar. */
+:root{--muted:#e4d9c2}
+section p:not(.eyebrow):not(.gate-num){font-weight:400}
+.copy,.gate article{position:relative;isolation:isolate}
+.copy::before,.gate article::before{content:"";position:absolute;inset:-36px -48px;z-index:-1;pointer-events:none;border-radius:50%;
+  background:rgb(3 4 10 / var(--scrim,.5));filter:blur(var(--scrim-blur,44px));transition:opacity .8s}
+.door-open .copy{text-align:right}
+.copy h2,.copy p,.gate article h3,.gate article p,.flow-steps li,.flow h2{text-shadow:0 0 1px #000c,0 1px 2px #000d,0 0 10px #0009}
+.gate-num{filter:drop-shadow(0 0 12px #000)}
+.eyebrow{text-shadow:0 0 12px #000,0 1px 2px #000}
+body.is-light .copy::before,body.is-light .gate article::before{opacity:0}
+body.is-light .copy h2,body.is-light .copy p,body.is-light .flow-steps li{text-shadow:none}
+@media (max-width:860px){
+  /* Telefonda yazı ekranın tamamını kaplar: hâle daha geniş ve koyu */
+  .copy::before,.gate article::before{inset:-28px -26px;--scrim-blur:34px}
+  .copy p:not(.eyebrow),.gate article p:not(.gate-num){font-size:16px}
+}
+/* Varış galaksinin en parlak merkezine düşer: zemin daha koyu */
+/* Bölüm bölüm koyuluk: arkası ne kadar parlaksa o kadar, ama leke bırakmayacak kadar */
+#kapi{--scrim:.5}          /* kapının parçacıkları yazının arkasında */
+#acilis{--scrim:.3}        /* eşik: kapı ışığı sıcak ve açık, hafif zemin yeter */
+#kapilar{--scrim:.38}
+.gate{--scrim:.34}         /* kapılar çoğunlukla koyu gökyüzünde */
+#varis{--scrim:.5;--scrim-blur:64px}  /* galaksinin en parlak merkezi: geniş ve çok yumuşak */
+.arrive .copy::before{inset:-50px -80px}
+@media (max-width:860px){#kapi{--scrim:.6}#varis{--scrim:.55}}
+.gate-num{-webkit-text-stroke-width:1.6px}
+
+/* ---------- Giriş yazıları uzaydan gelir ----------
+   "Zenith" harfleri uzayın farklı noktalarından derinlikten süzülüp yerine oturur;
+   üst satır ve alttaki cümleler uzaktan, bulanık yaklaşır. Yalnızca betik çalışınca (html.fx). */
+.fx .hero .mega .c{opacity:0;filter:blur(10px);
+  transform:perspective(700px) translate3d(var(--dx,0),var(--dy,0),-1600px) rotate(var(--rz,0deg));
+  transition:opacity 1.6s ease-out,filter 2s ease-out,transform 2.6s cubic-bezier(.12,.75,.18,1);
+  transition-delay:calc(.25s + var(--i) * 110ms)}
+.fx .hero .mega.in .c{opacity:1;filter:blur(0) drop-shadow(0 0 18px #e8a94a55);transform:perspective(700px) translate3d(0,0,0) rotate(0deg)}
+.fx .hero>.eyebrow,.fx .hero-lead,.fx .hero-note{opacity:0;filter:blur(12px);transform:perspective(700px) translateZ(-900px);
+  transition:opacity 1.8s ease-out,filter 2s ease-out,transform 2.4s cubic-bezier(.12,.75,.18,1)}
+.fx .hero>.eyebrow{transition-delay:.1s}
+.fx .hero-lead{transition-delay:1.5s}
+.fx .hero-note{transition-delay:2s}
+.fx.hero-in .hero>.eyebrow,.fx.hero-in .hero-lead,.fx.hero-in .hero-note{opacity:1;filter:blur(0);transform:perspective(700px) translateZ(0)}
+@media (prefers-reduced-motion:reduce){
+  .fx .hero .mega .c,.fx .hero>.eyebrow,.fx .hero-lead,.fx .hero-note{transform:none!important;filter:none!important;transition:opacity .8s!important}
+}
+/* Küçük altın etiketler en parlak yerlere düşebilir: harfe sarılan daha sıkı bir hâle */
+.arrive .eyebrow,.door-open .eyebrow{text-shadow:0 0 2px #000,0 0 6px #000,0 0 14px #000c}
+
+/* ---------- Tek akış: yolun haritası ve sayfa içi yol ----------
+   3D yolculuk I. durakta biter, galaksi yukarıdan görünür. II ve III. durak, galaksinin üstünde akan
+   sayfa içi bir yol olarak anlatılır: solda kaydırdıkça dolan yıldız tozu hattı, üzerinde durak amblemleri. */
+.map-sec{min-height:120vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 var(--pad);--scrim:.42}
+.map-sec p{margin-inline:auto}
+.stop-tag{display:inline-block;margin-left:10px;padding:3px 10px;border:1px solid #d9ae6266;border-radius:99px;font-size:9.5px;letter-spacing:.24em;color:#cdbf9f;vertical-align:1px}
+.stop-tag.open{border-color:var(--gold);color:var(--night);background:var(--gold)}
+
+.dim{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;
+  background:radial-gradient(120% 90% at 70% 50%,#03040a 0%,#03040ae6 55%,#03040a 100%)}
+
+.road{--rail:clamp(56px,9vw,130px);position:relative;max-width:1240px;margin:0 auto;padding:12vh var(--pad) 18vh calc(var(--pad) + var(--rail))}
+/* Hat: sönük noktalar boydan boya; parlak noktalar kaydırdıkça yukarıdan aşağı dolar */
+.road-rail{position:absolute;top:0;bottom:0;left:calc(var(--pad) + var(--rail) * .38);width:4px;margin-left:-2px;pointer-events:none}
+.road-rail::before,.road-rail b{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle,currentColor 1.1px,transparent 1.6px) 50% 0/4px 11px repeat-y}
+.road-rail::before{color:#d9ae6240;-webkit-mask:linear-gradient(transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(transparent,#000 6%,#000 94%,transparent)}
+.road-rail b{color:var(--gold-2);transform-origin:50% 0;transform:scaleY(0);filter:drop-shadow(0 0 4px #e8a94a) drop-shadow(0 0 10px #e8a94a88)}
+.road-rail i{position:absolute;top:0;left:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff6e4;opacity:0;
+  box-shadow:0 0 10px 3px #ffe3a6,0 0 34px 10px #e8a94a88;transition:opacity .4s}
+
+.rstop{position:relative;padding:14vh 0}
+.rstop + .rstop{margin-top:6vh}
+/* Durak amblemi hattın üstüne oturur: noktalardan çizilmiş, yavaşça dönen işaret */
+.emblem{position:absolute;top:calc(14vh - 18px);left:calc(var(--rail) * -.62);width:var(--em,96px);height:var(--em,96px);margin-left:calc(var(--em,96px) / -2);
+  border-radius:50%;background:radial-gradient(circle,#0a0c16 0 45%,#0a0c1600 70%)}
+.emblem svg{width:100%;height:100%;overflow:visible}
+.dots{fill:none;stroke:var(--gold-2);stroke-linecap:round;stroke-width:1.5;stroke-dasharray:0 3.2;filter:drop-shadow(0 0 3px #e8a94a)}
+.emblem .core{fill:#fff6e4;filter:drop-shadow(0 0 6px #ffe3a6) drop-shadow(0 0 14px #e8a94a)}
+#durak2 .emblem .dots{stroke:#9fe6ff;filter:drop-shadow(0 0 3px #3fc9f5)}
+#durak2 .emblem .c2{stroke:#c9a6ff;filter:drop-shadow(0 0 3px #b06bff)}
+#durak2 .emblem .core{fill:#e6fbff;filter:drop-shadow(0 0 6px #6fd6ff) drop-shadow(0 0 14px #3fc9f5)}
+.spin{animation:spin 26s linear infinite;transform-origin:0 0}
+.spin.slow{animation-duration:60s;animation-direction:reverse}
+#durak1 .emblem .dots{animation:spin 80s linear infinite;transform-origin:0 0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.rstop-head{max-width:640px}
+.rstop-head h2{font-size:clamp(40px,4.6vw,76px);margin:14px 0 18px}
+.rstop-head p:not(.eyebrow){max-width:52ch}
+
+/* I. durak: üç adım, numaralı */
+.rsteps{list-style:none;display:grid;gap:14px;margin-top:40px;max-width:700px}
+.rsteps li{position:relative;padding:18px 22px 18px 66px;border-radius:18px;background:#080a12b3;border:1px solid #d9ae6229;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.rsteps span{position:absolute;left:18px;top:18px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:italic 400 16px var(--serif);color:var(--gold);border:1px solid #d9ae6266}
+.rsteps h3,.rcard h3{font-size:clamp(20px,1.7vw,25px);margin-bottom:6px}
+.rsteps p,.rcard p:not(.gate-num),.rnote{font-size:14.5px!important;max-width:none!important}
+
+/* II ve III. durak: üç kapı, kart olarak. Her kartta başlığın sembolü yıldız noktalarından */
+.rcards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.rcard{--c:#ffe3a6;--g:#e8a94a;position:relative;padding:26px 24px 26px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(160deg,#0b0e19d9,#06070de6);border:1px solid #d9ae6226;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:border-color .5s,transform .6s cubic-bezier(.2,.7,.2,1),box-shadow .6s}
+.rcard::before{content:"";position:absolute;inset:auto -30% 58% -30%;height:70%;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--g) 30%,transparent),transparent);opacity:.55;transition:opacity .6s}
+#durak2 .rcard{--c:#bdf0ff;--g:#3fc9f5;border-color:#6fd6ff26}
+#durak2 .rcard:nth-child(2){--g:#b06bff}
+.rcard .sym{position:relative;display:block;width:92px;height:92px;margin:4px 0 18px;overflow:visible}
+.rcard .dots{stroke:var(--c);stroke-width:.09;stroke-dasharray:0 .19;filter:drop-shadow(0 0 .08px var(--g)) drop-shadow(0 0 4px var(--g))}
+.rcard .gate-num{position:relative;font:italic 300 15px var(--serif);letter-spacing:.12em;color:var(--c);opacity:.85;margin-bottom:6px}
+.rcard h3,.rcard p{position:relative}
+.rnote{margin-top:34px;max-width:620px!important;padding-left:18px;border-left:1px solid #d9ae6255;color:#cdbf9f!important}
+#durak3 .rnote{font:italic 400 clamp(20px,2vw,26px)/1.4 var(--serif)!important;color:var(--fg)!important;border-left-color:var(--gold)}
+
+@media (hover:hover){
+  .rcard:hover{transform:translateY(-6px);border-color:color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 20px 60px -30px var(--g)}
+  .rcard:hover::before{opacity:1}
+}
+/* Yıldız tozu akışı: noktalar çizginin üzerinde yavaşça yürür */
+@media (prefers-reduced-motion:no-preference){
+  .rcard .dots{animation:flow 6s linear infinite}
+  .rcard:hover .dots{animation-duration:2.4s}
+  @keyframes flow{to{stroke-dashoffset:-.76}}
+}
+
+/* Beliriş: aşağıdan, bulanıktan nete; kartlar sırayla */
+.reveal{opacity:0;transform:translateY(36px);filter:blur(8px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1.1s cubic-bezier(.2,.7,.2,1),filter 1s}
+.reveal.in{opacity:1;transform:none;filter:none}
+.rcards .reveal:nth-child(2),.rsteps .reveal:nth-child(2){transition-delay:.12s}
+.rcards .reveal:nth-child(3),.rsteps .reveal:nth-child(3){transition-delay:.24s}
+.no-webgl .reveal,html:not(.js) .reveal{opacity:1;transform:none;filter:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;filter:none;transition:none}.spin,#durak1 .emblem .dots{animation:none}}
+
+@media (max-width:980px){
+  .rcards{grid-template-columns:1fr;gap:14px}
+  .rcard{display:grid;grid-template-columns:72px 1fr;column-gap:18px;padding:20px 18px}
+  .rcard .sym{grid-row:1/4;width:72px;height:72px;margin:2px 0 0}
+}
+@media (max-width:860px){
+  .road{--rail:34px;padding:8vh 18px 14vh calc(18px + var(--rail))}
+  .road-rail{left:calc(18px + var(--rail) * .32)}
+  .rstop{padding:10vh 0}
+  .emblem{--em:58px;top:calc(10vh - 8px);left:calc(var(--rail) * -.68)}
+  .rstop-head{padding-left:34px}
+  .rsteps li{padding:14px 14px 14px 54px}
+  .rsteps span{left:14px;top:14px}
+  .rcard{grid-template-columns:56px 1fr;column-gap:14px}
+  .rcard .sym{width:56px;height:56px}
+}

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zenith | Yolun Haritası</title>
+  <meta name="description" content="Adında ve doğduğun günde henüz okumadığın bir harita var. Zenith: on haneden geçen, tasavvuf temelli bir kendini tanıma yolculuğu.">
+  <meta name="theme-color" content="#04060b">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add('js', 'is-loading')</script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="star" viewBox="-12 -12 24 24"><path d="M-7-7H7V7H-7ZM0-10 10 0 0 10-10 0Z"/></symbol>
+  </svg>
+
+  <!-- Açılış: sayaç ve şiirsel durum cümleleri -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <p class="loader-name">Zenith</p>
+    <p class="loader-status" id="loaderStatus">Galaksi dönüyor…</p>
+    <div class="loader-bar"><b id="loaderBar"></b></div>
+    <p class="loader-count" id="loaderCount">000</p>
+    <button class="loader-skip" id="loaderSkip" type="button">Deneyime geç</button>
+  </div>
+
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="dim" id="dim" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="cursor" id="cursor" aria-hidden="true"></div>
+
+  <header class="top" id="top">
+    <a class="brand" href="#giris"><svg aria-hidden="true"><use href="#star"/></svg>Zenith</a>
+    <nav>
+      <a href="#kapi" data-roll="Kapı">Kapı</a>
+      <a href="#kapilar" data-roll="Yolculuk">Yolculuk</a>
+      <a href="#yol" data-roll="Duraklar">Duraklar</a>
+      <a href="#ilkeler" data-roll="İlkeler">İlkeler</a>
+    </nav>
+  </header>
+
+  <!-- Alt bilgi şeridi: yolculukta nerede olduğun -->
+  <div class="hud" id="hud" aria-hidden="true">
+    <p class="hud-gate"><span id="hudNum">00</span><i></i><span id="hudName">Giriş</span></p>
+    <div class="hud-line"><b id="hudBar"></b></div>
+    <p class="hud-hint">Kaydır</p>
+  </div>
+
+  <main>
+    <section class="hero" id="giris">
+      <p class="eyebrow">Kendini bilen, Rabbini bilir</p>
+      <h1 class="mega split-me">Zenith</h1>
+      <p class="hero-lead">Adında ve doğduğun günde, henüz okumadığın bir harita var.</p>
+      <p class="hero-note">Fal değil, kehanet değil. Kendini tanımaya bir davet.</p>
+    </section>
+
+    <section class="door-sec" id="kapi">
+      <div class="copy">
+        <p class="eyebrow">Zenith: başucu noktası</p>
+        <h2 class="split-me">Herkesin tepesinde <em>bir yıldız</em> durur.</h2>
+        <p>Zenith, gökyüzünde tam başının üstündeki nokta demek. Kapının üstündeki yıldız orayı gösterir: başkasının değil, senin yönünü. Ardında on hane var; hepsi seni anlatıyor, ama çoğunu kendine hiç sormadın.</p>
+      </div>
+    </section>
+
+    <!-- Anahtar: kayıt formu. Hesap sistemi henüz yok; bilgiler hiçbir yere gönderilmez, saklanmaz. -->
+    <section class="key-sec" id="anahtar">
+      <form class="key-card" id="keyForm" novalidate>
+        <p class="eyebrow">Ücretsiz mizaç analizi</p>
+        <h2 class="split-me">Kapı <em>adınla</em> açılır.</h2>
+        <p class="key-lead">Bu kapı anahtarsız açılmaz. Harita, adın ve doğduğun günle çizilir; bilgilerini bırak, mizaç analizin seni içeride beklesin.</p>
+        <div class="key-row">
+          <label>Ad<input name="ad" autocomplete="given-name" placeholder="Adın" required></label>
+          <label>Soyad<input name="soyad" autocomplete="family-name" placeholder="Soyadın" required></label>
+        </div>
+        <label>Doğum tarihi<input name="dogum" type="date" required></label>
+        <label>E-posta<input name="eposta" type="email" autocomplete="email" placeholder="ornek@eposta.com" required></label>
+        <label class="key-pass">Şifre (en az 8 karakter)
+          <input name="sifre" type="password" autocomplete="new-password" minlength="8" placeholder="Şifreni oluştur" required>
+          <button type="button" class="key-show" aria-label="Şifreyi göster">Göster</button>
+        </label>
+        <label class="key-check"><input type="checkbox" name="kvkk" required><span>Aydınlatma metnini okudum; bilgilerimin mizaç analizim için işlenmesini kabul ediyorum.</span></label>
+        <label class="key-check"><input type="checkbox" name="bulten"><span>Zenith yeniliklerinden e-posta ile haberdar olmak istiyorum. İstediğim zaman ayrılabilirim.</span></label>
+        <p class="key-error" id="keyError" role="alert"></p>
+        <button class="key-submit" type="submit">Kapıyı aç</button>
+        <a class="key-guest" href="#acilis">Önce yolu görmek istiyorum (misafir)</a>
+        <p class="key-note">Önizleme: hesap sistemi yakında açılacak. Şu an girdiğin bilgiler hiçbir yere gönderilmez ve saklanmaz.</p>
+      </form>
+    </section>
+
+    <section class="door-sec door-open" id="acilis">
+      <div class="copy">
+        <p class="eyebrow" id="welcome">Eşik</p>
+        <h2 class="split-me" id="openTitle">Eşikten <em>geç.</em></h2>
+        <p>Az sonra on kapıdan geçeceksin. Her birinde biraz dur ve kendine sor: bu ben miyim?</p>
+      </div>
+    </section>
+
+    <section class="intro" id="kapilar">
+      <div class="copy">
+        <p class="eyebrow">Yolculuk</p>
+        <h2 class="split-me">On hane, <em>tek bir</em> sen.</h2>
+        <p>Zenith'te insan on hanede okunur. Hiçbiri hüküm değildir, her biri bir aynadır. Aynı özellik bir insanda gölge olur, ötekinde ışık; farkı, onu fark edip etmemek yaratır.</p>
+      </div>
+    </section>
+
+    <!-- On kapı: başlıklar Zenith sisteminin hane adlarıdır; cümleler tanıtım içindir -->
+    <section class="gate" data-gate="0"><article><p class="gate-num">01</p><h3>Ruh Sayısı</h3><p>Dışarıya gösterdiğinin ardında çalışan asıl güç. Seni en çok şaşırtacak kapı belki de bu.</p></article></section>
+    <section class="gate" data-gate="1"><article><p class="gate-num">02</p><h3>İletişime Geçme Şeklin</h3><p>Sesinin tonu, sözünün ağırlığı. Neden bazıları seni hemen anlar da bazıları hiç anlamaz?</p></article></section>
+    <section class="gate" data-gate="2"><article><p class="gate-num">03</p><h3>İsteklerin</h3><p>Kalbinin gerçekten aradığı. Hep istediğini sandığın şey, belki asıl istediğin değildir.</p></article></section>
+    <section class="gate" data-gate="3"><article><p class="gate-num">04</p><h3>Yaşam Yolun</h3><p>Karşına tekrar tekrar çıkan aynı sınav. Tesadüf sandığın şey bir desen olabilir mi?</p></article></section>
+    <section class="gate" data-gate="4"><article><p class="gate-num">05</p><h3>Yeteneklerin</h3><p>Sana emanet edilenler. Kolay geldiği için değersiz saydığın şey, belki asıl yeteneğin.</p></article></section>
+    <section class="gate" data-gate="5"><article><p class="gate-num">06</p><h3>Neden Buradasın?</h3><p>Öğrenmeye geldiğin ve geride bırakacağın şey. İnsanın kendine sorduğu en eski soru.</p></article></section>
+    <section class="gate" data-gate="6"><article><p class="gate-num">07</p><h3>Yenilenme Şeklin</h3><p>Yorulduğunda seni neyin toparladığı. Herkesin dinlenme biçimi aynı değildir.</p></article></section>
+    <section class="gate" data-gate="7"><article><p class="gate-num">08</p><h3>Büyümeye Açık Alanların</h3><p>Kendini yetersiz hissettiğin yerler. Çoğu zaman en çok büyüyeceğin yerler de onlardır.</p></article></section>
+    <section class="gate" data-gate="8"><article><p class="gate-num">09</p><h3>Bırakılacak Kalıplar</h3><p>Aileden, geçmişten kalan düşünce alışkanlıkları. Fark edilmeyen kalıp bırakılamaz.</p></article></section>
+    <section class="gate" data-gate="9"><article><p class="gate-num">10</p><h3>Düşünce Yapın</h3><p>Zihninin dünyayı okuduğu pencere. Pencereyi tanıyan, manzarayı da başka görür.</p></article></section>
+
+    <section class="arrive" id="varis">
+      <div class="copy">
+        <p class="eyebrow">Varış</p>
+        <h2 class="split-me">Işık, <em>içeriden</em> doğar.</h2>
+        <p>On kapının sonunda bir cevap değil, bir başlangıç var: dağınık parçaların yerine oturduğu an. Mizaç analizin bu yolun ilk adımı; devamı seninle birlikte yürünür.</p>
+      </div>
+    </section>
+
+    <!-- Yolun haritası: 3D yolculuk burada biter; galaksi yukarıdan görünür, yol sayfa içinde sürer -->
+    <section class="map-sec" id="harita">
+      <div class="copy">
+        <p class="eyebrow">Yolun haritası</p>
+        <h2 class="split-me">Bir kapı, <em>üç durak.</em></h2>
+        <p>Kapıdan girdin, on haneden geçip merkeze vardın. Yukarıdan bakınca yolun burada bitmediği görünür: önünde iki durak daha var.</p>
+      </div>
+    </section>
+
+    <!-- Sayfa içi yol: solda kaydırdıkça dolan yıldız tozu hattı, üzerinde üç durak -->
+    <section class="road" id="yol">
+      <div class="road-rail" aria-hidden="true"><b id="roadFill"></b><i id="roadSpark"></i></div>
+
+      <article class="rstop" id="durak1" data-stop="0">
+        <div class="emblem" aria-hidden="true">
+          <svg viewBox="-24 -24 48 48"><g class="dots"><path d="M-12-12H12V12H-12Z"/><path d="M0-17 17 0 0 17-17 0Z"/></g><circle class="core" r="2.6"/></svg>
+        </div>
+        <header class="rstop-head reveal">
+          <p class="eyebrow">I. Durak · Fark Ediş <span class="stop-tag open">Açık</span></p>
+          <h2>Kendini <em>tanı.</em></h2>
+          <p>Az önce geçtiğin yol buydu. Zenith'in mizaç analiziyle başlayan ilk durak: adın ve doğum tarihinle çizilen on hane, üzerinde düşüneceğin bir ayna olur.</p>
+        </header>
+        <ol class="rsteps">
+          <li class="reveal"><span>1</span><h3>Mizaç analizi</h3><p>Karakterine dair kısa ve öz bir okuma; üzerinde düşüneceğin ilk ayna.</p></li>
+          <li class="reveal"><span>2</span><h3>Ayrıntılı analiz</h3><p>Aynı hanelerin derin okuması: güçlü yönlerin, zorlandığın alanlar ve kendine soracağın sorular.</p></li>
+          <li class="reveal"><span>3</span><h3>Birebir görüşme</h3><p>Rehberle sana özel bir görüşme. Yolun bir sonraki durağa uzanıp uzanmayacağı burada birlikte konuşulur.</p></li>
+        </ol>
+      </article>
+
+      <article class="rstop" id="durak2" data-stop="1">
+        <div class="emblem" aria-hidden="true">
+          <svg viewBox="-24 -24 48 48"><g class="spin"><ellipse class="dots c1" rx="17" ry="7"/><ellipse class="dots c2" rx="17" ry="7" transform="rotate(60)"/><ellipse class="dots c3" rx="17" ry="7" transform="rotate(120)"/></g><circle class="core" r="2.6"/></svg>
+        </div>
+        <header class="rstop-head reveal">
+          <p class="eyebrow">II. Durak · Dönüşüm <span class="stop-tag">Yakında</span></p>
+          <h2>Fark ettiğini <em>dönüştür.</em></h2>
+          <p>Fark etmek ilk adım; yol, fark edileni değiştirmekle sürer. Bu durakta tasavvuf temelli, dua eşliğinde yapılan manevi destek çalışmaları var. Üç kapıdan geçilir:</p>
+        </header>
+        <div class="rcards">
+          <section class="rcard reveal">
+            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
+              <path d="M-1.45 .67A1.5 1.5 0 0 0 1.45 .67"/>
+              <path d="M0 .15C.75-.35.6-1.25 0-1.9C-.6-1.25-.75-.35 0 .15Z"/>
+              <path d="M0-.25C.25-.55.22-.95 0-1.2C-.22-.95-.25-.55 0-.25Z"/>
+            </g></svg>
+            <p class="gate-num">II·1</p>
+            <h3>Bioenerji ve dua</h3>
+            <p>Beden ve ruh hâlinde biriken ağırlıkları fark edip dengeye gelmek için dua eşliğinde yapılan çalışmalar. Taşıdığını sandığın yükün ne kadarı gerçekten senin?</p>
+          </section>
+          <section class="rcard reveal">
+            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
+              <path d="M-1.9 0H1.9"/>
+              <path d="M0 .05V-1.25"/>
+              <path d="M.95-.95A.95.95 0 1 0-.95-.95"/>
+              <path d="M0-.55L.55-1.05M.08-.95L.4-1.45M0-.55L-.55-1.05M-.08-.95L-.4-1.45"/>
+              <path d="M0 .05Q.45.55.45 1.7M0 .05Q.8.35 1.35 1.3M0 .05Q-.45.55-.45 1.7M0 .05Q-.8.35-1.35 1.3M0 .05V1.55"/>
+            </g></svg>
+            <p class="gate-num">II·2</p>
+            <h3>Bilinçaltı kayıtları</h3>
+            <p>EFT ve NLP gibi tekniklerle aileden aktarılan inanç kalıplarını ve geçmişin izlerini fark etmeye ve dönüştürmeye yönelik çalışmalar.</p>
+          </section>
+          <section class="rcard reveal">
+            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
+              <path d="M-1.05-1.75H1.05M-1.05 1.75H1.05"/>
+              <path d="M-.9-1.75L-.08-.05-.9 1.75M.9-1.75L.08-.05.9 1.75"/>
+              <path d="M0 .1V1.2M-.6 1.75Q0 1.1.6 1.75"/>
+            </g></svg>
+            <p class="gate-num">II·3</p>
+            <h3>Tek seans ya da süreç</h3>
+            <p>İhtiyaca göre tek bir görüşme ya da birkaç seanslık, planlı bir yolculuk. Hangisinin sana uygun olduğu birlikte konuşulur.</p>
+          </section>
+        </div>
+        <p class="rnote reveal">Her çalışmadan önce ön görüşme yapılır; yöntem ve sınırlar açıkça konuşulur. Bu çalışmalar tıbbi veya psikolojik tanı ve tedavinin yerine geçmez.</p>
+      </article>
+
+      <article class="rstop" id="durak3" data-stop="2">
+        <div class="emblem" aria-hidden="true">
+          <svg viewBox="-24 -24 48 48"><g class="spin slow"><path class="dots" d="M0 0C1.5 0 2.4 1.4 2.4 2.8 2.4 5.2 .2 7 -2.6 7-6.4 7-9 3.9-9 0-9-5.4-4.6-9.7 1.1-9.7 8.4-9.7 13.8-3.8 13.8 3.6 13.8 12.8 6.4 19.6-3.2 19.6"/></g><circle class="core" r="2.6"/></svg>
+        </div>
+        <header class="rstop-head reveal">
+          <p class="eyebrow">III. Durak · Tekâmül <span class="stop-tag">Yakında</span></p>
+          <h2>Yolda <em>yalnız değilsin.</em></h2>
+          <p>Yolculuk bir varış değil, bir yürüyüş. Son durağa da üç kapıdan geçilir: yol; rehberlik, topluluk ve eğitimle sürer.</p>
+        </header>
+        <div class="rcards">
+          <section class="rcard reveal">
+            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
+              <circle r="1.85"/>
+              <path d="M0-1.55L.36 0 0 1.55-.36 0Z"/>
+              <path d="M0-1.55V1.55"/>
+            </g></svg>
+            <p class="gate-num">III·1</p>
+            <h3>Rehberlik</h3>
+            <p>Tekâmülünü anlaman ve yolunun kolaylaşması için süreç boyunca eşlik. Yolu tek başına yürümek zorunda mısın?</p>
+          </section>
+          <section class="rcard reveal">
+            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
+              <circle r=".34"/>
+              <circle cx="0" cy="-1.55" r=".27"/><circle cx="1.21" cy="-.97" r=".27"/><circle cx="1.51" cy=".34" r=".27"/>
+              <circle cx=".67" cy="1.4" r=".27"/><circle cx="-.67" cy="1.4" r=".27"/><circle cx="-1.51" cy=".34" r=".27"/><circle cx="-1.21" cy="-.97" r=".27"/>
+            </g></svg>
+            <p class="gate-num">III·2</p>
+            <h3>Grup buluşmaları</h3>
+            <p>Aynı yolda yürüyenlerle atölyeler ve sohbetler. Başkasının hikâyesinde kendi yolunu görmek.</p>
+          </section>
+          <section class="rcard reveal">
+            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
+              <path d="M0-.85L-.9-1.15-1.85-1.05V.95L-.9.85 0 1.15 .9.85 1.85.95V-1.05L.9-1.15Z"/>
+              <path d="M0-.85V1.15"/>
+              <path d="M-.35-.55H-1.5M-.35-.15H-1.5M-.35.25H-1.5M-.35.65H-1.2M.35-.55H1.5M.35-.15H1.5M.35.25H1.5M.35.65H1.2"/>
+            </g></svg>
+            <p class="gate-num">III·3</p>
+            <h3>Eğitimler</h3>
+            <p>Bu yolu öğrenmek ve başkalarına eşlik etmek isteyenler için programlar.</p>
+          </section>
+        </div>
+        <p class="rnote reveal">Bu ışığın her noktası, aynı yolda yürüyen biri. Çok olan bir olur; yol burada bitmez, birlikte sürer.</p>
+      </article>
+    </section>
+
+    <section class="rules" id="ilkeler">
+      <p class="eyebrow">İlkelerimiz</p>
+      <h2 class="split-me">Sınırımız <em>baştan belli.</em></h2>
+      <ol class="rule-list">
+        <li><span>01</span><h3>Gaybı yalnız Allah bilir</h3><p>Gelecekten haber verme ya da kader okuma iddiamız yoktur.</p></li>
+        <li><span>02</span><h3>Kesin sonuç vaadi yok</h3><p>Numeroloji bir hüküm değil, üzerinde düşünmek için bir araç olarak sunulur.</p></li>
+        <li><span>03</span><h3>Tedavinin yerine geçmez</h3><p>Sağlık sorunlarında mutlaka bir uzmana başvur.</p></li>
+        <li><span>04</span><h3>Mahremiyet esastır</h3><p>Paylaştığın bilgiler yalnızca sana sunulan hizmet için kullanılmak üzere korunmalıdır.</p></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot-end">
+      <p class="eyebrow">Son değil</p>
+      <p class="foot-line">Yolculuk, kendini tanıdıkça sürer.</p>
+      <a href="#giris" class="foot-back" data-roll="Kapıya dön">Kapıya dön</a>
+    </div>
+    <p class="foot-mega" aria-hidden="true">Zenith</p>
+    <div class="foot-row">
+      <p class="brand"><svg aria-hidden="true"><use href="#star"/></svg>Zenith</p>
+      <p>18 yaş ve üzeri içindir. İçerikler farkındalık amaçlıdır; tıbbi, psikolojik, hukuki veya mali danışmanlık değildir.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.min.js" defer></script>
+  <script type="module" src="main.js"></script>
+  <script>
+    // 3D kütüphanesi yüklenemezse açılış ekranında takılı kalma: siteyi düz arka planla aç.
+    setTimeout(function () {
+      if (window.zenithV2) return;
+      var l = document.getElementById('loader');
+      if (l) l.classList.add('done');
+      document.documentElement.classList.remove('is-loading');
+      document.documentElement.classList.add('no-webgl');
+    }, 12000);
+  </script>
+</body>
+</html>
