@@ -54,10 +54,13 @@
     canvas.setAttribute('aria-hidden', 'true');
     svg.after(canvas);
     const it = { svg, canvas, ctx: canvas.getContext('2d'), host, c, g, pts: [], w: 0, vis: true, rot: 0, hover: false, ph: Math.random() * TAU };
-    host.addEventListener('pointerenter', () => { it.hover = true; });
+    // Hızlı tur yalnızca fare üstündeyken ya da klavyeyle (Tab) gelindiğinde. Dokunma ve tıklama
+    // odağı düğmede bırakır, dokunmatikte "ayrıldı" olayı da gelmez: ikisi dönüşü hızlıda kilitlemesin.
+    host.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') it.hover = true; });
     host.addEventListener('pointerleave', () => { it.hover = false; });
-    host.addEventListener('focus', () => { it.hover = true; }, true);
-    host.addEventListener('blur', () => { it.hover = false; }, true);
+    host.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') it.hover = false; });
+    host.addEventListener('focusin', () => { if (host.matches(':focus-visible')) it.hover = true; });
+    host.addEventListener('focusout', () => { it.hover = false; });
     items.push(it);
     return it;
   }
@@ -132,6 +135,8 @@
       size(it);
     }
     document.addEventListener('visibilitychange', start);
+    // Geri tuşuyla dönülen sayfa önbellekten gelir: tıklanan düğme hızlı turda kalmasın
+    addEventListener('pageshow', () => { for (const it of items) it.hover = false; start(); });
     if (calm) for (const it of items) draw(it, 0, 0); else start();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
