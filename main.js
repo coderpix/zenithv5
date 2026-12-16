@@ -849,6 +849,7 @@ function setupRenderer() {
 /* ================= Kaydırma ↔ yolculuk ================= */
 const gateSections = $$('.gate:not(.mgate)');
 const textGates = gateSections;
+const GATE_HOLD = 0.3;   // adım yazısı ekranda bu kadar (ekran boyunun ±%30'u) kaydırma boyunca durur; style.css .gate ile aynı
 const road = $('#yol'), roadFill = $('#roadFill'), roadSpark = $('#roadSpark'), dimmer = $('#dim');
 gateSections.forEach((el) => el.style.setProperty('--gate', COLORS[+el.dataset.gate]));
 const doorSec = $('#kapi'), openSec = $('#acilis'), intro = $('#kapilar'), arrive = $('#varis'), mapSec = $('#harita');
@@ -859,6 +860,8 @@ function measure() {
   const vh = innerHeight;
   layoutH = vh;
   const abs = (el) => el.getBoundingClientRect().top + scrollY;
+  // Adım yazısının boyu, ekranda sabit kaldığı aralığın hesabında kullanılır (style.css .gate)
+  for (const el of textGates) el.style.setProperty('--h', `${el.firstElementChild.offsetHeight}px`);
   for (const el of textGates) el._mid = abs(el) + el.offsetHeight / 2;
   for (const m of marks) m.top = abs(m.el);
   const ft = $('footer');
@@ -874,7 +877,10 @@ function measure() {
     { s: center(intro), u: doorU + 9 / PATH_LEN },
   ];
   const back = 12 / PATH_LEN;
-  gateSections.forEach((el, k) => anchors.push({ s: center(el), u: gateU[k] - back }));
+  gateSections.forEach((el, k) => {
+    const s = center(el), hold = vh * GATE_HOLD, drift = 1.4 / PATH_LEN;   // dururken çok hafif ilerler
+    anchors.push({ s: s - hold, u: gateU[k] - back - drift }, { s: s + hold, u: gateU[k] - back + drift });
+  });
   anchors.push({ s: center(arrive), u: 1 });
   // Varıştan sonra kamera galaksinin üstüne yükselir; sayfanın sonuna kadar sürer
   orbitFrom = center(arrive) + vh * 0.25;
@@ -927,7 +933,8 @@ function sections() {
   const vh = layoutH, y = scrollY;
   for (const el of textGates) {
     const art = el.firstElementChild;
-    const d = (el._mid - y - vh * 0.5) / vh;
+    let d = (el._mid - y - vh * 0.5) / vh;
+    d -= clamp(d, -GATE_HOLD, GATE_HOLD);          // sabit kaldığı sürece tam görünür
     art.style.opacity = clamp(1.25 - Math.abs(d) * 2.2).toFixed(3);
     if (!calm) art.style.transform = `translateY(${(d * -40).toFixed(1)}px)`;
   }
@@ -1046,7 +1053,50 @@ function landY(el) {
   const y = r.top + scrollY + (r.height <= vh ? r.height / 2 - vh / 2 : 0);
   return clamp(y, 0, document.documentElement.scrollHeight - vh);
 }
-function flyTo(el) {
+// Molalar: menüyle uçarken yol üstündeki önemli yerlerde kamera bir an yavaşlar, o bölümün başlığı belirir.
+// Yazılar sayfadaki bölümlerden okunur; metin değişirse burası da kendiliğinden değişir.
+const REST_MS = 2300, STEP_MS = 1450;           // bölüm başlığı ve adım adı ekranda ne kadar kalsın
+const note = $('#flightNote');
+function restStops(f) {
+  const list = [], outward = f.to.orbit > f.from.orbit;
+  const uTime = (u) => {                          // uçuş saatinde kameranın u noktasından geçtiği an
+    const k = (u - f.from.u) / (f.to.u - f.from.u);
+    if (!f.uMs || !(k > 0.03 && k < 0.97)) return null;
+    let a = 0, b = 1;
+    for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (gentle(m) < k) a = m; else b = m; }
+    return f.uAt + a * f.uMs;
+  };
+  const add = (sec, t, ms = REST_MS) => { if (t !== null && sec !== f.el) list.push({ sec, t, ms }); };
+  if (f.el !== doorSec) add(openSec, uTime(doorU - 9 / PATH_LEN));
+  gateSections.forEach((el, k) => add(el, uTime(gateU[k] - 12 / PATH_LEN), STEP_MS));
+  if (f.uMs && f.oMs) add(arrive, outward ? f.oAt + f.lap / 2 : f.uAt + f.lap / 2);
+  if (f.oMs && outward) add(mapSec, f.oAt + f.oMs * 0.6);
+  list.sort((x, y) => x.t - y.t);
+  // Her molanın uçuş saatindeki yarı genişliği (w) komşusuna taşmaz; en yavaş hız (rate) süreye göre bulunur
+  list.forEach((r, i) => {
+    const gap = Math.min(i ? r.t - list[i - 1].t : 1e9, i < list.length - 1 ? list[i + 1].t - r.t : 1e9);
+    r.w = Math.min(420, gap * 0.49);
+    r.rate = clamp((2 * r.w / r.ms) ** 2, 0.001, 1);
+  });
+  return list;
+}
+function showNote(sec) {
+  if (note._sec === sec) return;
+  note._sec = sec;
+  note.classList.toggle('on', !!sec);
+  if (!sec) return;
+  const step = sec.classList.contains('gate');
+  const h = sec.querySelector(step ? 'h3' : 'h2'), em = h.querySelector('em');
+  const full = h.textContent.trim(), mark = em ? em.textContent.trim() : '', at = full.lastIndexOf(mark);
+  const top = note.querySelector('p'), title = note.querySelector('strong');
+  top.textContent = sec.querySelector(step ? '.gate-num' : '.eyebrow').textContent;
+  title.textContent = mark ? full.slice(0, at) : full;
+  if (mark) title.append(Object.assign(document.createElement('em'), { textContent: mark }), full.slice(at + mark.length));
+  note.classList.toggle('step', step);
+  note.style.setProperty('--gate', step ? getComputedStyle(sec).getPropertyValue('--gate') || '#d9ae62' : '#d9ae62');
+  for (const x of [top, title]) x.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'ease-out' });
+}
+function flyTo(el, rests = true) {
   const y = landY(el);
   const to = {
     u: mapU(y),
@@ -1063,14 +1113,21 @@ function flyTo(el) {
   const total = Math.max(lead + uMs + oMs - lap, 2600);
   flight = {
     el, y, from, to, uMs, oMs, total, t: 0, speed: 1, jumped: false, landed: false,
-    uAt: outward ? lead : lead + oMs - lap, oAt: outward ? lead + uMs - lap : lead, lead,
+    uAt: outward ? lead : lead + oMs - lap, oAt: outward ? lead + uMs - lap : lead, lead, lap,
   };
+  flight.rests = rests ? restStops(flight) : [];
+  showNote(null);
   if (lenis) lenis.stop();
   root.classList.add('flying');
+  root.classList.toggle('long-flight', flight.rests.length > 3);
 }
 function stepFlight(dt) {
   const f = flight, at = (start, ms) => (ms ? gentle(clamp((f.t - start) / ms)) : 1);
-  f.t += dt * f.speed;
+  // Molaya yaklaşınca uçuş saati yavaşlar, geçince yeniden hızlanır; hızlandırılan uçuşta mola yok
+  const rest = f.speed > 1 ? null : f.rests.find((r) => Math.abs(f.t - r.t) < r.w);
+  const pace = rest ? lerp(1, rest.rate, Math.cos(((f.t - rest.t) / rest.w) * Math.PI / 2) ** 2) : 1;
+  showNote(rest ? rest.sec : null);
+  f.t += dt * f.speed * pace;
   // Yazılar söndükten sonra sayfa görünmeden hedefe alınır
   if (!f.jumped && f.t >= FADE) {
     f.jumped = true;
@@ -1102,7 +1159,7 @@ function landText(el) {
   for (const x of items) x.classList.remove('in');
   for (const x of $$('.hero .c, .hero-lead, .hero-note, .hero-menu')) void getComputedStyle(x).opacity;
   for (const x of items) for (const c of [x, ...x.querySelectorAll('.c')]) void getComputedStyle(c).opacity;
-  root.classList.remove('text-reset', 'flying');
+  root.classList.remove('text-reset', 'flying', 'long-flight');
   requestAnimationFrame(() => {
     if (hero) root.classList.add('hero-in');
     for (const x of items) x.classList.add('in');
@@ -1115,7 +1172,7 @@ for (const link of $$('.top a[href^="#"], .foot-back')) {
     if (!el || calm || !renderer || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault(); e.stopPropagation();      // Lenis'in hızlı kaydırması devreye girmesin
     if (Math.abs(landY(el) - scrollY) < 8 && !flight) return;
-    flyTo(el);
+    flyTo(el, !link.classList.contains('foot-back') && el.id !== 'giris');
   });
 }
 for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
@@ -1123,7 +1180,7 @@ for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
     if (!flight || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
     if (e.target.closest && e.target.closest('.top a')) return;   // uçarken menüden başka hedef seçilebilir
     if (type !== 'pointerdown') { e.preventDefault(); e.stopPropagation(); }
-    if (flight.t > 1200) flight.speed = 3;        // tıklamadan kalan kaydırma ivmesi uçuşu hızlandırmasın
+    if (flight.t > 900) { flight.speed = 3; root.classList.remove('long-flight'); }        // tıklamadan kalan kaydırma ivmesi uçuşu hızlandırmasın
   }, { capture: true, passive: false });
 }
 

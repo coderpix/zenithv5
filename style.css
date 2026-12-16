@@ -506,3 +506,23 @@ main,footer,.hud{transition:opacity .65s ease}
 .flying .top::before{opacity:0}
 .text-reset main *{transition:none!important}
 main section:focus{outline:none}
+
+/* Uçuş molası: yol üstündeki yerin başlığı kısa süre belirir */
+.flight-note{position:fixed;left:0;right:0;bottom:13vh;z-index:15;padding:0 var(--pad);text-align:center;pointer-events:none;
+  opacity:0;filter:blur(8px);transform:translateY(16px);transition:opacity .5s ease,filter .5s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.flight-note.on{opacity:1;filter:none;transform:none}
+.flight-note strong{display:block;margin-top:14px;font:300 clamp(38px,5vw,80px)/1.05 var(--serif);letter-spacing:-.02em;color:var(--fg);text-wrap:balance;
+  text-shadow:0 0 30px #000,0 0 12px #000c}
+.flight-note .eyebrow{text-shadow:0 0 12px #000}
+.flight-note em{color:var(--gold)}
+.flight-note p,.flight-note strong{will-change:opacity,transform}
+.flight-note.step .eyebrow{font:300 clamp(64px,7vw,112px)/.85 var(--serif);letter-spacing:0;color:transparent;-webkit-text-stroke:1.4px var(--gate);filter:drop-shadow(0 0 12px #000);text-shadow:none}
+.flight-note.step strong{margin-top:6px;font-size:clamp(32px,3.8vw,60px)}
+.flight-skip{position:fixed;left:0;right:0;bottom:24px;z-index:15;text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#cdbf9f;
+  opacity:0;transition:opacity .6s ease;pointer-events:none}
+.long-flight .flight-skip{opacity:.75;transition-delay:1.2s}
+
+/* On adım: yazı, ekran boyunun %60'ı kadar kaydırma boyunca yerinde durur; okumaya zaman kalır (main.js GATE_HOLD) */
+.gate,.gate:nth-of-type(even){--at:calc(50vh - var(--h,240px) / 2);height:165vh;min-height:0;align-items:flex-start;padding-block:calc((165vh - 60vh - var(--h,240px)) / 2)}
+.gate article{position:sticky;top:var(--at)}
+@media (max-width:860px){.gate,.gate:nth-of-type(even){--at:calc(80vh - var(--h,240px));padding-block:calc(82.5vh - var(--h,240px)) 22.5vh}}
