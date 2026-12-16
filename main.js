@@ -451,6 +451,79 @@ for (const [c, p, s] of NEBULAE) {
   scene.add(n);
 }
 
+/* ---------- Sembol çizim yardımcıları: [a, b, a, b, ...] çizgi çiftleri, sonra yıldız noktalarına dökülür ---------- */
+const SYM = (() => {
+  const V = (x, y) => new THREE.Vector3(x, y, 0);
+  const seg = (out, ...xy) => { for (let i = 0; i + 3 < xy.length; i += 2) out.push(V(xy[i], xy[i + 1]), V(xy[i + 2], xy[i + 3])); return out; };
+  const arc = (out, cx, cy, r, a0, a1, n = 28) => {
+    for (let i = 0; i < n; i++) {
+      const a = a0 + (a1 - a0) * (i / n), b = a0 + (a1 - a0) * ((i + 1) / n);
+      out.push(V(cx + Math.cos(a) * r, cy + Math.sin(a) * r), V(cx + Math.cos(b) * r, cy + Math.sin(b) * r));
+    }
+    return out;
+  };
+  const curve = (out, f, n = 40) => { for (let i = 0; i < n; i++) { const [x0, y0] = f(i / n), [x1, y1] = f((i + 1) / n); out.push(V(x0, y0), V(x1, y1)); } return out; };
+  const mirror = (out) => { const n = out.length; for (let i = 0; i < n; i++) out.push(V(-out[i].x, out[i].y)); return out; };
+  const scale = (out, s) => { out.forEach((p) => p.multiplyScalar(s)); return out; };
+  return { V, seg, arc, curve, mirror, scale };
+})();
+
+/* ---------- On hanenin sembolleri: kapının sekiz köşeli yıldızının iç boşluğunda, küçük ---------- */
+const HANE_SYMBOLS = (() => {
+  const { seg, arc, curve, mirror, scale } = SYM;
+  const T = Math.PI * 2;
+  const s = [];
+  // 01 Ruh Sayısı: çemberin ortasında tek ışık noktası (öz)
+  s.push(arc(arc(arc([], 0, 0, 1.7, 0, T, 48), 0, 0, 0.22, 0, T, 10), 0, 0, 0.08, 0, T, 6));
+  // 02 İletişime Geçme Şeklin: bir noktadan iki yana yayılan ses dalgaları
+  const ses = arc([], 0, 0, 0.2, 0, T, 10);
+  for (const r of [0.7, 1.2, 1.7]) arc(ses, 0, 0, r, -0.6, 0.6, 14);
+  s.push(mirror(ses));
+  // 03 İsteklerin: kalp (gönül)
+  s.push(curve([], (u) => { const t = u * T; return [Math.pow(Math.sin(t), 3) * 1.6, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 10 + 0.25]; }, 64));
+  // 04 Yaşam Yolun: ufka kıvrılarak giden patika, ufukta doğan güneş
+  const yol = seg([], -1.2, -1.75, 0.6, -1.05, -0.35, -0.25, 0.3, 0.45, -0.1, 1.0, 0, 1.3);
+  seg(yol, -1.7, 1.3, 1.7, 1.3);
+  arc(yol, 0, 1.3, 0.45, 0, Math.PI, 12);
+  s.push(yol);
+  // 05 Yeteneklerin: topraktan çıkan filiz (sana emanet edilen tohum)
+  const filiz = seg([], -1.6, -1.2, 1.6, -1.2);
+  seg(filiz, 0, -1.2, 0.05, -0.3, 0, 0.65);
+  seg(filiz, 0, 0.05, -0.5, 0.6, -1.05, 0.75, -0.6, 0.2, 0, 0.05);
+  seg(filiz, 0, 0.55, 0.45, 1.1, 0.95, 1.3, 0.55, 0.7, 0, 0.55);
+  arc(filiz, 0, -1.5, 0.22, 0, T, 10);
+  s.push(filiz);
+  // 06 Neden Buradasın?: anahtar (kapını açan)
+  const anahtar = arc([], 0, 1.05, 0.6, 0, T, 24);
+  arc(anahtar, 0, 1.05, 0.22, 0, T, 10);
+  seg(anahtar, 0, 0.45, 0, -1.75);
+  seg(anahtar, 0, -1.15, 0.55, -1.15, 0.55, -1.45);
+  seg(anahtar, 0, -1.6, 0.42, -1.6);
+  s.push(anahtar);
+  // 07 Yenilenme Şeklin: hilal, her ay yeniden dolan ışık
+  s.push(arc(arc([], 0, 0, 1.6, 0.876, T - 0.876, 40), 0.6, 0, 1.3, 1.238, T - 1.238, 30));
+  // 08 Büyümeye Açık Alanların: yukarı çıkan basamaklar, en üstte ışık
+  const basamak = seg([], -1.7, -1.5, -0.85, -1.5, -0.85, -0.7, 0, -0.7, 0, 0.1, 0.85, 0.1, 0.85, 0.9, 1.7, 0.9);
+  arc(basamak, 1.3, 1.55, 0.25, 0, T, 10);
+  s.push(basamak);
+  // 09 Bırakılacak Kalıplar: kopan zincir: aralarında boşluk kalmış iki açık halka
+  const zincir = [];
+  const link = (cx, cy, rot, gap) => curve(zincir, (u) => {
+    const a = gap + u * (T - 2 * gap), x = Math.cos(a) * 0.8, y = Math.sin(a) * 0.42;
+    return [cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)];
+  }, 30);
+  link(-0.8, -0.45, 0.6, 0.45);
+  link(0.8, 0.45, 0.6 + Math.PI, 0.45);
+  s.push(zincir);
+  // 10 Düşünce Yapın: kemerli pencere ve kayıtları
+  const pencere = seg([], -1.2, 0.5, -1.2, -1.7, 1.2, -1.7, 1.2, 0.5);
+  arc(pencere, 0, 0.5, 1.2, 0, Math.PI, 24);
+  seg(pencere, 0, -1.7, 0, 1.7);
+  seg(pencere, -1.2, -0.45, 1.2, -0.45);
+  s.push(pencere);
+  return s.map((pts) => scale(pts, 0.64));
+})();
+
 /* ---------- Kapı: sivri kemer, altın çerçeve, iki kanat, tepesinde yıldız ---------- */
 const door = (() => {
   const W = 3.0, H0 = 6, AH = 3.8;         // iç açıklık: yarı genişlik, düz kısım yüksekliği, kemer yüksekliği
@@ -464,7 +537,38 @@ const door = (() => {
     return s;
   };
   const gold = new THREE.MeshStandardMaterial({ color: '#cfa35a', metalness: 1, roughness: 0.26, emissive: '#3a2608', emissiveIntensity: 0.35 });
-  const lacquer = new THREE.MeshStandardMaterial({ color: '#0b1029', metalness: 0.15, roughness: 0.55 });
+  // Kanat dolgusu: yarı saydam gece mavisi cam. Altta mor, ortada safir; birleşim çizgisine ve tepeye doğru altın
+  // bir sıcaklık. Arkasındaki galaksi hafifçe seçilir.
+  const glass = (side) => new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+      uOff: { value: side * (W - 0.02) }, uH: { value: H0 + AH },
+      uLow: { value: new THREE.Color('#221048') }, uMid: { value: new THREE.Color('#0d2c5e') },
+      uTop: { value: new THREE.Color('#0a183c') }, uWarm: { value: new THREE.Color('#d99a45') },
+    }]),
+    vertexShader: `
+      varying vec2 vP; uniform float uOff;
+      #include <fog_pars_vertex>
+      void main(){
+        vP = vec2(position.x + uOff, position.y);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      varying vec2 vP; uniform float uH; uniform vec3 uLow, uMid, uTop, uWarm;
+      #include <fog_pars_fragment>
+      void main(){
+        float y = clamp(vP.y / uH, 0.0, 1.0), x = abs(vP.x) / 3.0;
+        vec3 col = mix(uLow, uMid, smoothstep(0.0, 0.5, y));
+        col = mix(col, uTop, smoothstep(0.5, 1.0, y));
+        float seam = exp(-x * x * 9.0) * smoothstep(0.0, 0.35, y) * (1.0 - 0.5 * y);
+        float crown = smoothstep(0.72, 1.0, y) * (1.0 - x);
+        col += uWarm * (seam * 0.10 + crown * 0.12);
+        gl_FragColor = vec4(col, 0.5 + 0.22 * x * x);
+        #include <fog_fragment>
+      }`,
+    transparent: true, depthWrite: false, fog: true,
+  });
   const goldLine = new THREE.MeshStandardMaterial({ color: '#e8c27a', metalness: 1, roughness: 0.2, emissive: '#6b4612', emissiveIntensity: 0.6 });
 
   const g = new THREE.Group();
@@ -478,6 +582,8 @@ const door = (() => {
   // ---- Yıldız tozundan kapı (ince işçilik) ----
   const GOLDS = ['#e8bd6e', '#ffd99a', '#fff3d8', '#cfa35a', '#ffe7b8'];
   const dustMat = PARTICLE_STARS ? pointsMaterial(small ? 0.16 : 0.13, 0.6) : null;
+  const signMat = PARTICLE_STARS ? pointsMaterial(small ? 0.12 : 0.1, 0.5) : null;   // kapıdaki on sembol: daha ince nokta
+  if (signMat) signMat.uniforms.uAlpha.value = 2.8;
   if (dustMat) dustMat.uniforms.uAlpha.value = 1.6; // kapının yıldız tozu biraz daha parlak
   const tmpC = new THREE.Color(), tmpP = new THREE.Vector2();
   const goldColor = () => (Math.random() < 0.06 ? tmpC.set(COLORS[(Math.random() * 7) | 0]) : tmpC.set(GOLDS[(Math.random() * GOLDS.length) | 0]));
@@ -551,7 +657,8 @@ const door = (() => {
   const leaves = [-1, 1].map((side) => {
     const geo = new THREE.ExtrudeGeometry(leafShape(side), { depth: 0.18, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1, curveSegments: 32 });
     geo.translate(-side * (W - 0.02), 0, -0.2);
-    const leaf = new THREE.Mesh(geo, lacquer);
+    const leaf = new THREE.Mesh(geo, glass(side));
+    leaf.renderOrder = 1;          // arkadaki ışık ve galaksiden sonra, kendi işlemesinden önce çizilir
     const pivot = new THREE.Group();
     pivot.position.x = side * (W - 0.02);
     pivot.add(leaf);
@@ -568,10 +675,17 @@ const door = (() => {
       const big = starParticles(0.95, new THREE.Color('#e8bd6e'), N(900, 520), dustMat, 0.012);
       big.position.set(-side * 1.48, 4.6, 0.04);
       pivot.add(big);
-      for (const [x, y] of [[0.75, 1.0], [2.2, 1.0], [0.75, 2.1], [2.2, 2.1], [0.75, 3.2], [2.2, 3.2], [1.48, 7.0]]) {
-        const s = starParticles(0.34, new THREE.Color('#ffd99a'), N(170, 100), dustMat, 0.02);
-        s.position.set(-side * x, y, 0.04);
-        s.rotation.z = Math.PI / 8;
+      const crown = starParticles(0.34, new THREE.Color('#ffd99a'), N(170, 100), dustMat, 0.02);
+      crown.position.set(-side * 1.48, 7.0, 0.04);
+      crown.rotation.z = Math.PI / 8;
+      pivot.add(crown);
+      // Tokmağın altında on sembol: içerideki on adımın kendi işareti ve rengi. Soldan sağa, yukarıdan aşağı 01–10
+      const steps = side < 0 ? [[0, 0.78, 2.72], [1, 2.2, 2.72], [4, 1.49, 1.8], [6, 0.78, 0.88], [7, 2.2, 0.88]]
+        : [[2, 2.2, 2.72], [3, 0.78, 2.72], [5, 1.49, 1.8], [8, 2.2, 0.88], [9, 0.78, 0.88]];
+      for (const [k, sx, sy] of steps) {
+        const c = new THREE.Color(COLORS[k]), soft = c.clone().lerp(new THREE.Color('#ffffff'), 0.3);
+        const s = segmentParticles(HANE_SYMBOLS[k].map((p) => new THREE.Vector3(-p.x, p.y, 0).multiplyScalar(0.4)), c, N(210, 120), signMat, 0.006, [c, c, soft]);   // içerideki kapılarda göründüğü yönle aynı
+        s.position.set(-side * sx, sy, 0.05);
         pivot.add(s);
       }
       const handle = ringParticles(0.17, new THREE.Color('#ffe7b8'), N(110, 70), dustMat);
@@ -591,6 +705,7 @@ const door = (() => {
       ring.position.set(-side * (W - 0.45), 3.6, 0.1);
       pivot.add(ring);
     }
+    for (const o of pivot.children) if (o !== leaf) o.traverse((c) => { c.renderOrder = 2; });
     g.add(pivot);
     return { pivot, side };
   });
@@ -685,79 +800,6 @@ keyLight.position.set(25, 10, 60);
 scene.add(keyLight);
 
 /* ---------- On kapı (V2'den) ---------- */
-/* ---------- Sembol çizim yardımcıları: [a, b, a, b, ...] çizgi çiftleri, sonra yıldız noktalarına dökülür ---------- */
-const SYM = (() => {
-  const V = (x, y) => new THREE.Vector3(x, y, 0);
-  const seg = (out, ...xy) => { for (let i = 0; i + 3 < xy.length; i += 2) out.push(V(xy[i], xy[i + 1]), V(xy[i + 2], xy[i + 3])); return out; };
-  const arc = (out, cx, cy, r, a0, a1, n = 28) => {
-    for (let i = 0; i < n; i++) {
-      const a = a0 + (a1 - a0) * (i / n), b = a0 + (a1 - a0) * ((i + 1) / n);
-      out.push(V(cx + Math.cos(a) * r, cy + Math.sin(a) * r), V(cx + Math.cos(b) * r, cy + Math.sin(b) * r));
-    }
-    return out;
-  };
-  const curve = (out, f, n = 40) => { for (let i = 0; i < n; i++) { const [x0, y0] = f(i / n), [x1, y1] = f((i + 1) / n); out.push(V(x0, y0), V(x1, y1)); } return out; };
-  const mirror = (out) => { const n = out.length; for (let i = 0; i < n; i++) out.push(V(-out[i].x, out[i].y)); return out; };
-  const scale = (out, s) => { out.forEach((p) => p.multiplyScalar(s)); return out; };
-  return { V, seg, arc, curve, mirror, scale };
-})();
-
-/* ---------- On hanenin sembolleri: kapının sekiz köşeli yıldızının iç boşluğunda, küçük ---------- */
-const HANE_SYMBOLS = (() => {
-  const { seg, arc, curve, mirror, scale } = SYM;
-  const T = Math.PI * 2;
-  const s = [];
-  // 01 Ruh Sayısı: çemberin ortasında tek ışık noktası (öz)
-  s.push(arc(arc(arc([], 0, 0, 1.7, 0, T, 48), 0, 0, 0.22, 0, T, 10), 0, 0, 0.08, 0, T, 6));
-  // 02 İletişime Geçme Şeklin: bir noktadan iki yana yayılan ses dalgaları
-  const ses = arc([], 0, 0, 0.2, 0, T, 10);
-  for (const r of [0.7, 1.2, 1.7]) arc(ses, 0, 0, r, -0.6, 0.6, 14);
-  s.push(mirror(ses));
-  // 03 İsteklerin: kalp (gönül)
-  s.push(curve([], (u) => { const t = u * T; return [Math.pow(Math.sin(t), 3) * 1.6, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 10 + 0.25]; }, 64));
-  // 04 Yaşam Yolun: ufka kıvrılarak giden patika, ufukta doğan güneş
-  const yol = seg([], -1.2, -1.75, 0.6, -1.05, -0.35, -0.25, 0.3, 0.45, -0.1, 1.0, 0, 1.3);
-  seg(yol, -1.7, 1.3, 1.7, 1.3);
-  arc(yol, 0, 1.3, 0.45, 0, Math.PI, 12);
-  s.push(yol);
-  // 05 Yeteneklerin: topraktan çıkan filiz (sana emanet edilen tohum)
-  const filiz = seg([], -1.6, -1.2, 1.6, -1.2);
-  seg(filiz, 0, -1.2, 0.05, -0.3, 0, 0.65);
-  seg(filiz, 0, 0.05, -0.5, 0.6, -1.05, 0.75, -0.6, 0.2, 0, 0.05);
-  seg(filiz, 0, 0.55, 0.45, 1.1, 0.95, 1.3, 0.55, 0.7, 0, 0.55);
-  arc(filiz, 0, -1.5, 0.22, 0, T, 10);
-  s.push(filiz);
-  // 06 Neden Buradasın?: anahtar (kapını açan)
-  const anahtar = arc([], 0, 1.05, 0.6, 0, T, 24);
-  arc(anahtar, 0, 1.05, 0.22, 0, T, 10);
-  seg(anahtar, 0, 0.45, 0, -1.75);
-  seg(anahtar, 0, -1.15, 0.55, -1.15, 0.55, -1.45);
-  seg(anahtar, 0, -1.6, 0.42, -1.6);
-  s.push(anahtar);
-  // 07 Yenilenme Şeklin: hilal, her ay yeniden dolan ışık
-  s.push(arc(arc([], 0, 0, 1.6, 0.876, T - 0.876, 40), 0.6, 0, 1.3, 1.238, T - 1.238, 30));
-  // 08 Büyümeye Açık Alanların: yukarı çıkan basamaklar, en üstte ışık
-  const basamak = seg([], -1.7, -1.5, -0.85, -1.5, -0.85, -0.7, 0, -0.7, 0, 0.1, 0.85, 0.1, 0.85, 0.9, 1.7, 0.9);
-  arc(basamak, 1.3, 1.55, 0.25, 0, T, 10);
-  s.push(basamak);
-  // 09 Bırakılacak Kalıplar: kopan zincir: aralarında boşluk kalmış iki açık halka
-  const zincir = [];
-  const link = (cx, cy, rot, gap) => curve(zincir, (u) => {
-    const a = gap + u * (T - 2 * gap), x = Math.cos(a) * 0.8, y = Math.sin(a) * 0.42;
-    return [cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)];
-  }, 30);
-  link(-0.8, -0.45, 0.6, 0.45);
-  link(0.8, 0.45, 0.6 + Math.PI, 0.45);
-  s.push(zincir);
-  // 10 Düşünce Yapın: kemerli pencere ve kayıtları
-  const pencere = seg([], -1.2, 0.5, -1.2, -1.7, 1.2, -1.7, 1.2, 0.5);
-  arc(pencere, 0, 0.5, 1.2, 0, Math.PI, 24);
-  seg(pencere, 0, -1.7, 0, 1.7);
-  seg(pencere, -1.2, -0.45, 1.2, -0.45);
-  s.push(pencere);
-  return s.map((pts) => scale(pts, 0.64));
-})();
-
 const gates = gatePoints.map((p, k) => {
   const color = new THREE.Color(COLORS[k]);
   const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25, depthWrite: false });
@@ -1055,7 +1097,8 @@ function landY(el) {
 }
 // Molalar: menüyle uçarken yol üstündeki önemli yerlerde kamera bir an yavaşlar, o bölümün başlığı belirir.
 // Yazılar sayfadaki bölümlerden okunur; metin değişirse burası da kendiliğinden değişir.
-const REST_MS = 2300, STEP_MS = 1450;           // bölüm başlığı ve adım adı ekranda ne kadar kalsın
+// Başlıklar ekranda ne kadar kalsın: bölüm, adım, (adımların ve durakların hepsi geçilen uzun uçuşta) adım, durak
+const REST_MS = 2300, STEP_MS = 1450, STEP_LONG_MS = 1100, STOP_MS = 1700, STOP_GAP = 500;
 const note = $('#flightNote');
 function restStops(f) {
   const list = [], outward = f.to.orbit > f.from.orbit;
@@ -1068,9 +1111,10 @@ function restStops(f) {
   };
   const add = (sec, t, ms = REST_MS) => { if (t !== null && sec !== f.el) list.push({ sec, t, ms }); };
   if (f.el !== doorSec) add(openSec, uTime(doorU - 9 / PATH_LEN));
-  gateSections.forEach((el, k) => add(el, uTime(gateU[k] - 12 / PATH_LEN), STEP_MS));
+  gateSections.forEach((el, k) => add(el, uTime(gateU[k] - 12 / PATH_LEN), f.stops.length ? STEP_LONG_MS : STEP_MS));
   if (f.uMs && f.oMs) add(arrive, outward ? f.oAt + f.lap / 2 : f.uAt + f.lap / 2);
   if (f.oMs && outward) add(mapSec, f.oAt + f.oMs * 0.6);
+  f.stops.forEach((el, k) => add(el, f.sAt + (k + 0.5) * STOP_GAP, STOP_MS));
   list.sort((x, y) => x.t - y.t);
   // Her molanın uçuş saatindeki yarı genişliği (w) komşusuna taşmaz; en yavaş hız (rate) süreye göre bulunur
   list.forEach((r, i) => {
@@ -1089,7 +1133,7 @@ function showNote(sec) {
   const h = sec.querySelector(step ? 'h3' : 'h2'), em = h.querySelector('em');
   const full = h.textContent.trim(), mark = em ? em.textContent.trim() : '', at = full.lastIndexOf(mark);
   const top = note.querySelector('p'), title = note.querySelector('strong');
-  top.textContent = sec.querySelector(step ? '.gate-num' : '.eyebrow').textContent;
+  top.textContent = sec.querySelector(step ? '.gate-num' : '.eyebrow').firstChild.textContent.trim();   // "Açık/Yakında" etiketi olmadan
   title.textContent = mark ? full.slice(0, at) : full;
   if (mark) title.append(Object.assign(document.createElement('em'), { textContent: mark }), full.slice(at + mark.length));
   note.classList.toggle('step', step);
@@ -1108,12 +1152,22 @@ function flyTo(el, rests = true) {
   const uMs = dU > 0.002 ? 1800 + 3800 * dU : 0;
   const oMs = dO > 0.002 ? 3600 * Math.max(0.4, dO) : 0;
   const lap = uMs && oMs ? Math.min(uMs, oMs) * 0.35 : 0;      // iki hareket iç içe geçer, arada durulmaz
+  // Sayfa içi yolda geçilen duraklar (I–IV): uçuşta da sırayla görünür
+  const vh = innerHeight, y0 = flight && orbitNow < 0.5 ? 0 : scrollY, down = y > y0;
+  const stops = !rests ? [] : stopSecs.filter((s) => {
+    const top = s.getBoundingClientRect().top + scrollY;
+    return top > Math.min(y, y0) + vh * 0.5 && top < Math.max(y, y0) - vh * 0.3;
+  });
+  if (!down) stops.reverse();
+  const sMs = stops.length * STOP_GAP;
   const outward = to.orbit > from.orbit;                       // dışarı: önce yol, sonra yükseliş; içeri: tersi
-  const lead = 300;
-  const total = Math.max(lead + uMs + oMs - lap, 2600);
+  const first = sMs && (!down || (!uMs && !oMs));               // duraklar uçuşun başında mı geçiliyor
+  const lead = first ? FADE : 300, move = first ? lead + sMs : lead;
+  const moved = move + uMs + oMs - lap, sAt = first ? lead : moved;
+  const total = Math.max(down && sMs ? sAt + sMs + 900 : moved + (uMs || oMs ? 0 : 900), 2600);
   flight = {
-    el, y, from, to, uMs, oMs, total, t: 0, speed: 1, jumped: false, landed: false,
-    uAt: outward ? lead : lead + oMs - lap, oAt: outward ? lead + uMs - lap : lead, lead, lap,
+    el, y, from, to, uMs, oMs, total, t: 0, speed: 1, jumped: false, landed: false, lead, lap, stops, sAt, sMs,
+    uAt: outward ? move : move + oMs - lap, oAt: outward ? move + uMs - lap : move,
   };
   flight.rests = rests ? restStops(flight) : [];
   showNote(null);
@@ -1135,7 +1189,7 @@ function stepFlight(dt) {
   }
   uNow = lerp(f.from.u, f.to.u, at(f.uAt, f.uMs));
   orbitNow = lerp(f.from.orbit, f.to.orbit, at(f.oAt, f.oMs));
-  tailNow = lerp(f.from.tail, f.to.tail, at(f.lead, f.total - f.lead));
+  tailNow = lerp(f.from.tail, f.to.tail, f.sMs ? at(f.sAt, f.sMs + (f.sAt > f.lead ? 600 : 0)) : at(f.lead, f.total - f.lead));
   // Kamera eşiğe yaklaşınca kanatlar açılır, uzaklaşınca kapanır
   const open = smooth(doorU - 15 / PATH_LEN, doorU - 9 / PATH_LEN, uNow);
   openNow += (open - openNow) * (1 - Math.exp(-dt * f.speed / 260));
