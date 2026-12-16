@@ -1,4 +1,4 @@
-# Zenith — Yolun Haritası (tek akış)
+# Yolesca — Yolun Haritası (tek akış)
 
 Kaydırmayla ilerleyen gerçek zamanlı 3D tanıtım sitesi: uzayda süzülen, tepesinde sekiz köşeli yıldız olan bir kapı açılır; kamera içeri girer, on ışık kapısından geçip spiral galaksinin merkezine varır (I. Durak · Fark Ediş). Ardından kamera galaksinin üstüne yükselir ve yol sayfa içinde sürer: kaydırdıkça dolan yıldız tozu bir hat, II. Durağa (Dönüşüm) ve III. Durağa (Tekâmül) uzanır. Her durağın üç kapısı, noktalardan çizilmiş sembolleriyle kart olarak anlatılır.
 
@@ -6,6 +6,7 @@ Derleme adımı yoktur: düz HTML, CSS ve JavaScript.
 
 - `index.html`, `style.css`, `main.js`: ana sayfa (3D yolculuk ve sayfa içi yol)
 - Hizmet sayfaları: `numeroloji.html`, `bioenerji.html`, `bilincalti.html`, `rehberlik.html`, `grup.html`, `egitim.html`. Ortak stil `hizmet.css`, hafif 2D yıldız alanı `hizmet.js`; 3D yüklemezler. Giriş ekranındaki menü bu sayfalara gider.
+- `form.js`: Numeroloji sayfasındaki ücretsiz analiz formu. Önizlemedir; bilgiler gönderilmez ve saklanmaz.
 - `yildiz.js`: menü düğmelerindeki ve hizmet sayfalarındaki sembolleri derinliği olan, salınan yıldız parçacıklarına çevirir (tek döngü, yalnızca görünenler çizilir).
 - [Three.js](https://threejs.org) 0.170 (MIT) ve [Lenis](https://github.com/darkroomengineering/lenis) (MIT) jsDelivr üzerinden yüklenir.
 - Galaksi, yıldızlar ve kapı kodla üretilir; görsel veya video dosyası yoktur.

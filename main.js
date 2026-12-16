@@ -1,5 +1,5 @@
-// Zenith — tek akış: 3D yolculuk I. durakta biter; II ve III. durak sayfa içinde, yol hattıyla anlatılır.
-// Zenith V3 — "Kapı": uzayda süzülen, üzerinde yıldız olan bir kapı açılır; kamera içeri girip
+// Yolesca — tek akış: 3D yolculuk I. durakta biter; II ve III. durak sayfa içinde, yol hattıyla anlatılır.
+// Yolesca V3 — "Kapı": uzayda süzülen, üzerinde yıldız olan bir kapı açılır; kamera içeri girip
 // on kapılı yolculuktan galaksinin merkezine varır. Hepsi kodla üretilir (Three.js + Lenis, MIT).
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -34,6 +34,13 @@ function openSite() {
   loader.classList.add('done');
   root.classList.remove('is-loading');
   if (lenis) lenis.start();
+  // Başka sayfadan bölüm linkiyle gelindiyse (ör. Numeroloji formundan #acilis) o bölümün metnini ortala
+  const sec = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+  if (sec && sec.matches('main section')) {
+    const r = (sec.querySelector('.copy') || sec).getBoundingClientRect();
+    const y = r.top + scrollY + Math.min(r.height, innerHeight) / 2 - innerHeight / 2;
+    if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y);
+  }
   startReveals();
   setTimeout(() => loader.remove(), 1300);
 }
@@ -84,7 +91,7 @@ function split(el) {
   el.classList.add('split');
 }
 $$('.split-me').forEach(split);
-// Giriş: "Zenith" harfleri uzayın farklı noktalarından, derinlikten gelip yerine oturur
+// Giriş: "Yolesca" harfleri uzayın farklı noktalarından, derinlikten gelip yerine oturur
 root.classList.add('fx');
 for (const c of $$('.hero .mega .c')) {
   c.style.backgroundImage = 'linear-gradient(180deg,#fff8e6 20%,#d9ae62 75%,#8a6118)';
@@ -844,7 +851,7 @@ const gateSections = $$('.gate:not(.mgate)');
 const textGates = gateSections;
 const road = $('#yol'), roadFill = $('#roadFill'), roadSpark = $('#roadSpark'), dimmer = $('#dim');
 gateSections.forEach((el) => el.style.setProperty('--gate', COLORS[+el.dataset.gate]));
-const doorSec = $('#kapi'), keySec = $('#anahtar'), openSec = $('#acilis'), intro = $('#kapilar'), arrive = $('#varis'), mapSec = $('#harita');
+const doorSec = $('#kapi'), openSec = $('#acilis'), intro = $('#kapilar'), arrive = $('#varis'), mapSec = $('#harita');
 const stopSecs = $$('.rstop');
 let anchors = [], openFrom = 0, openTo = 1, orbitFrom = 1, orbitTo = 2, roadTop = 0, roadH = 1, endS = 1;
 let layoutH = innerHeight, footTop = 1e9;
@@ -863,7 +870,6 @@ function measure() {
   anchors = [
     { s: 0, u: 0 },
     { s: center(doorSec), u: before(16) },
-    { s: center(keySec), u: before(14) },   // anahtar kartı okunurken kapı kadrajda kalır
     { s: openTo, u: before(9) },
     { s: center(intro), u: doorU + 9 / PATH_LEN },
   ];
@@ -888,7 +894,7 @@ function mapU(s) {
 
 /* ================= Alt bilgi şeridi ================= */
 const marks = [
-  { el: $('#giris'), num: '00', name: 'Giriş' }, { el: doorSec, num: '✦', name: 'Kapı' }, { el: keySec, num: '✦', name: 'Anahtar' }, { el: openSec, num: '✦', name: 'Eşik' },
+  { el: $('#giris'), num: '00', name: 'Giriş' }, { el: doorSec, num: '✦', name: 'Kapı' }, { el: openSec, num: '✦', name: 'Eşik' },
   { el: intro, num: '00', name: 'Yolculuk' },
   ...gateSections.map((el) => ({ el, num: el.querySelector('.gate-num').textContent, name: el.querySelector('h3').textContent })),
   { el: arrive, num: '∞', name: 'Varış' }, { el: mapSec, num: '✦', name: 'Harita' },
@@ -936,93 +942,6 @@ function sections() {
   dimmer.style.opacity = ((small ? 0.72 : 0.5) * into * (1 - out)).toFixed(3);
 }
 
-/* ================= Anahtar formu ================= */
-// Önizleme: bilgiler hiçbir yere gönderilmez, saklanmaz. Yalnızca ad, karşılama yazısı için sayfada kalır.
-const keyForm = $('#keyForm');
-const keyErr = $('#keyError');
-const showBtn = keyForm.querySelector('.key-show');
-showBtn.addEventListener('click', () => {
-  const pw = keyForm.elements.sifre;
-  const open = pw.type === 'password';
-  pw.type = open ? 'text' : 'password';
-  showBtn.textContent = open ? 'Gizle' : 'Göster';
-  showBtn.setAttribute('aria-label', open ? 'Şifreyi gizle' : 'Şifreyi göster');
-});
-const MESSAGES = {
-  ad: 'Adını yazar mısın?', soyad: 'Soyadını yazar mısın?', dogum: 'Doğum tarihini seç.',
-  eposta: 'Geçerli bir e-posta adresi yaz.', sifre: 'Şifre en az 8 karakter olmalı.', kvkk: 'Devam etmek için aydınlatma metnini onaylamalısın.',
-};
-keyForm.addEventListener('input', (e) => e.target.classList.remove('bad'));
-keyForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  let first = null;
-  for (const name of Object.keys(MESSAGES)) {
-    const el = keyForm.elements[name];
-    if (name !== 'kvkk' && el.value.trim() === '' && el.required) el.value = '';
-    // Tarayıcının uzunluk kuralı yalnızca elle yazılan değerde çalışır; şifreyi ayrıca kontrol et
-    const ok = name === 'sifre' ? el.value.length >= 8 : el.checkValidity();
-    el.classList.toggle('bad', !ok && el.type !== 'checkbox');
-    if (!ok && !first) first = el;
-  }
-  if (first) {
-    keyErr.textContent = MESSAGES[first.name];
-    first.focus({ preventScroll: true });
-    return;
-  }
-  keyErr.textContent = '';
-  const name = keyForm.elements.ad.value.trim().split(/\s+/)[0];
-  keyForm.elements.sifre.value = '';               // şifre sayfada bile tutulmaz
-  $('#welcome').textContent = `Hoş geldin, ${name}`;
-  $('#openTitle').innerHTML = 'Kapı <em>senin için</em> açıldı.';
-  keyForm.classList.add('sent');
-  keyForm.querySelector('.key-submit').textContent = 'Kapı açılıyor…';
-  unlock();
-});
-
-/* Kilit: anahtar verilmeden (form ya da misafir) kapı açılmaz, sayfa formda biter.
-   Bölümler yerinde kalır, yalnızca görünür yükseklik kesilir; böylece kamera ölçüleri bozulmaz.
-   Oturumda yalnızca "kapı açıldı" işareti tutulur; kişisel bilgi tutulmaz. */
-const mainEl = $('main');
-let locked = sessionStorage.getItem('zenith-kapi') !== 'acik';
-function applyLock() {
-  document.documentElement.classList.toggle('locked', locked);
-  mainEl.style.height = locked ? `${keySec.offsetTop + keySec.offsetHeight - mainEl.offsetTop}px` : '';
-  $('.hud-hint').textContent = locked ? 'Anahtar bekleniyor' : 'Kaydır';
-  if (lenis) lenis.resize();
-}
-function unlock(guest) {
-  // Kapı bu sekmede daha önce açıldıysa kilit kısmı atlanır ama eşiğe yine götürülür
-  if (locked) {
-    locked = false;
-    sessionStorage.setItem('zenith-kapi', 'acik');
-    applyLock();
-  }
-  measure();   // yazı tipleri sonradan yüklenince bölüm boyları değişir; hedefi taze ölç
-  // Anahtar kabul edildi: kapı açılır, kamera eşiğe ilerler
-  const y = openTo + innerHeight * 0.1;
-  const go = () => (lenis ? lenis.scrollTo(y, { duration: guest ? 2.6 : 3.2, force: true }) : scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }));
-  requestAnimationFrame(go);
-}
-function knock() {
-  // Kilitliyken ileri bir yere gitmek isteyene kartı göster
-  const y = keySec.offsetTop + keySec.offsetHeight / 2 - innerHeight / 2;
-  if (lenis) lenis.scrollTo(y, { duration: 1.4, force: true }); else scrollTo({ top: y, behavior: 'smooth' });
-  keyForm.classList.remove('knock'); void keyForm.offsetWidth; keyForm.classList.add('knock');
-}
-addEventListener('click', (e) => {
-  const a = e.target.closest('a[href^="#"]');
-  if (!a) return;
-  if (a.classList.contains('key-guest')) {
-    e.preventDefault(); e.stopPropagation();
-    $('#welcome').textContent = 'Misafir';
-    unlock(true);
-    return;
-  }
-  if (!locked) return;
-  const target = $(a.getAttribute('href'));
-  if (target && target.offsetTop > keySec.offsetTop + 10) { e.preventDefault(); e.stopPropagation(); knock(); }
-}, true);
-
 /* ---------- Boşluk tuşu: sayfa sayfa sıçramak yerine bir sonraki sahneye sinematik geçiş ----------
    Space (ve Page Down) bir sonraki bölüme, Shift+Space (ve Page Up) bir öncekine yavaşça kayar.
    Arka arkaya basılırsa hedef bir sonraki bölüme ilerler. */
@@ -1043,7 +962,6 @@ addEventListener('keydown', (e) => {
   const max = document.documentElement.scrollHeight - vh;
   let to = down ? stops.find((y) => y > from + 8) ?? max : [...stops].reverse().find((y) => y < from - 8) ?? 0;
   to = clamp(to, 0, max);
-  if (locked && down && to > keySec.offsetTop + keySec.offsetHeight - vh) { knock(); return; }
   if (Math.abs(to - scrollY) < 2) return;
   keyTarget = to;
   const duration = clamp(Math.abs(to - scrollY) / vh * 1.1, 1.8, 3.4);
@@ -1086,7 +1004,7 @@ function closePatika(fromPop = false) {
   root.classList.add('patika-closing');
   panel.setAttribute('aria-hidden', 'true');
   setTimeout(() => root.classList.remove('patika-closing'), 900);
-  if (lenis && !locked) lenis.start();
+  if (lenis) lenis.start();
   if (!fromPop && history.state && history.state.patika) history.back();
   if (card) card.querySelector('.rcard-more')?.focus({ preventScroll: true });
 }
@@ -1249,7 +1167,6 @@ function frame(t) {
 
 /* ================= Başlat ================= */
 setupRenderer();
-applyLock();
 measure();
 // Telefonda kaydırırken adres çubuğu açılıp kapanır ve tarayıcı bunu boyut değişimi sayar. Yalnızca yükseklik
 // biraz değiştiyse hiçbir şeyi yeniden kurma: kamera noktaları kaymaz, yıldızlar boy değiştirmez, kaydırma takılmaz.
@@ -1259,22 +1176,21 @@ addEventListener('resize', () => {
   const barOnly = coarse && innerWidth === lastW && Math.abs(innerHeight - lastH) < 160;
   if (barOnly) return;
   lastW = innerWidth; lastH = innerHeight;
-  setupRenderer(); applyLock(); measure();
+  setupRenderer(); measure();
 });
-// Yazı tipleri yüklenince bölüm boyları değişir: kilit yüksekliğini ve kamera noktalarını yenile
-if (document.fonts) document.fonts.ready.then(() => { applyLock(); measure(); });
+// Yazı tipleri yüklenince bölüm boyları değişir: kamera noktalarını yenile
 document.fonts?.ready.then(measure);
 addEventListener('load', measure);
 if (renderer) renderer.compile(scene, camera);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => { sceneReady = true; });
 window.zenithV2 = true;
-// Doğrudan patika linki (ör. #bioenerji): kapı açıksa karta gidilir ve yan yol açılır
+// Doğrudan patika linki (ör. #bioenerji): karta gidilir ve yan yol açılır
 {
   const id = location.hash.slice(1), card = id && $(`.rcard[data-path="${id}"]`);
   if (card) {
     history.replaceState(null, '', location.pathname + location.search);
-    if (!locked) setTimeout(() => {
+    setTimeout(() => {
       const y = card.getBoundingClientRect().top + scrollY - innerHeight * 0.3;
       if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y);
       setTimeout(() => openPatika(id, card), 400);

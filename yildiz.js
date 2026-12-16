@@ -1,4 +1,4 @@
-// Zenith — yıldız sembolleri: menü düğmelerindeki ve hizmet sayfalarındaki semboller, galaksideki gibi
+// Yolesca — yıldız sembolleri: menü düğmelerindeki ve hizmet sayfalarındaki semboller, galaksideki gibi
 // derinliği olan yıldız parçacıklarına dönüşür. SVG çizgileri boyunca nokta alınır, her noktaya biraz derinlik
 // verilir; sembol kendi ekseninde yavaşça salınır, noktalar ayrı ayrı titreşir. Üzerine gelince bir tur döner.
 // Hafif tutuldu: tek bir döngü, yalnızca ekranda görünen semboller çizilir, sekme gizliyken durur.

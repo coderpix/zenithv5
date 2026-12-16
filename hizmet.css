@@ -1,4 +1,4 @@
-/* Zenith — hizmet sayfaları. Ana sitenin diliyle: gece, yıldız tozu, noktalardan çizilmiş semboller.
+/* Yolesca — hizmet sayfaları. Ana sitenin diliyle: gece, yıldız tozu, noktalardan çizilmiş semboller.
    3D yüklenmez; arka plan hafif bir 2D yıldız alanıdır. Ton (--c, --g) sayfanın durağına göre değişir. */
 :root{
   --night:#04060b; --gold:#d9ae62; --gold-2:#ffe3a6; --ivory:#f6efe0;
@@ -146,3 +146,40 @@ html:not(.js) .reveal{opacity:1;transform:none;filter:none}
   .hm span[data-short]{font-size:0}
   .hm span[data-short]::after{content:attr(data-short);font-size:10px}
 }
+
+/* Ücretsiz analiz formu (Numeroloji sayfası) */
+.key-sec{display:flex;justify-content:center;padding:8vh var(--pad) 14vh;scroll-margin-top:40px}
+.key-card{position:relative;width:min(440px,100%);padding:28px 28px 22px;border-radius:24px;background:linear-gradient(160deg,#0d1124d9,#06080fd9);border:1px solid #d9ae6240;
+  box-shadow:0 0 0 1px #ffffff08 inset,0 30px 80px -30px #000,0 0 60px -20px #e8a94a55;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:grid;gap:11px}
+.key-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(140deg,#ffe3a6aa,transparent 35%,transparent 65%,#d9ae6288);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.key-card h2{font-size:clamp(34px,3.2vw,48px);margin:2px 0 0}
+.key-card .key-lead{font-size:14px;color:var(--muted);margin-bottom:4px}
+.key-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.key-card label{display:grid;gap:7px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#cdbf9f}
+.key-card input:not([type=checkbox]){width:100%;padding:11px 14px;border-radius:12px;border:1px solid #d9ae6233;background:#03050ccc;color:var(--ivory);font:400 15px var(--sans);letter-spacing:0;text-transform:none;outline:none;transition:border-color .3s,box-shadow .3s;color-scheme:dark}
+.key-card input::placeholder{color:#8c8270}
+.key-card input:focus{border-color:var(--gold);box-shadow:0 0 0 3px #d9ae6233,0 0 18px #e8a94a44}
+.key-card input.bad{border-color:#e0707099}
+.key-pass{position:relative}
+.key-show{position:absolute;right:10px;bottom:9px;background:none;border:0;color:var(--gold);font:600 10px var(--sans);letter-spacing:.18em;text-transform:uppercase;cursor:pointer;padding:6px}
+.key-check{grid-template-columns:auto 1fr!important;align-items:start;gap:10px!important;text-transform:none!important;letter-spacing:0!important;font-weight:400!important;font-size:12.5px!important;color:var(--muted)!important;cursor:pointer}
+.key-check input{appearance:none;width:18px;height:18px;margin-top:1px;border:1px solid #d9ae6288;border-radius:5px;background:#03050c;display:grid;place-items:center;cursor:pointer}
+.key-check input:checked{background:var(--gold)}
+.key-check input:checked::after{content:"";width:9px;height:5px;border:2px solid #1d1710;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.key-error{min-height:1em;font-size:12.5px;color:#f0a0a0}
+.key-submit{position:relative;overflow:hidden;padding:15px;border:0;border-radius:99px;background:linear-gradient(180deg,#f2cf8a,#d9ae62 60%,#b8873a);color:#1d1710;font:600 14px var(--sans);letter-spacing:.08em;cursor:pointer;box-shadow:0 10px 40px -12px #e8a94acc}
+.key-submit::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff7 50%,transparent 65%);transform:translateX(-130%);animation:keySheen 3.4s ease-in-out infinite}
+@keyframes keySheen{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+.key-guest{justify-self:center;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#cdbf9f;border-bottom:1px solid #cdbf9f55;padding-bottom:2px}
+.key-guest:hover{color:var(--gold)}
+.key-note{font-size:11.5px!important;line-height:1.5;color:#9a8f7a!important;text-align:center}
+.key-card.sent{border-color:#d9ae62aa}
+@media (max-width:860px){
+  .key-sec{padding:6vh 16px 12vh}
+  .key-card{padding:26px 20px 22px}
+}
+@media (prefers-reduced-motion:reduce){.key-submit::after{animation:none}}
+.key-card h2{font-weight:300;line-height:1.05}
+/* Soyadı uyarısı: ad satırının hemen altında */
+.key-card .key-hint{margin:-2px 0 6px;font-size:12.5px;line-height:1.5;color:#cdbf9f}

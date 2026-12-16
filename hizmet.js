@@ -1,4 +1,4 @@
-// Zenith — hizmet sayfaları: hafif 2D yıldız alanı, okudukça dolan yol hattı ve beliren bölümler.
+// Yolesca — hizmet sayfaları: hafif 2D yıldız alanı, okudukça dolan yol hattı ve beliren bölümler.
 const root = document.documentElement;
 root.classList.add('js');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
