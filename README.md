@@ -1,6 +1,6 @@
 # Yolesca — Yolun Haritası (tek akış)
 
-Kaydırmayla ilerleyen gerçek zamanlı 3D tanıtım sitesi: uzayda süzülen, tepesinde sekiz köşeli yıldız olan bir kapı açılır; kamera içeri girer, on ışık kapısından geçip spiral galaksinin merkezine varır (I. Durak · Fark Ediş). Ardından kamera galaksinin üstüne yükselir ve yol sayfa içinde sürer: kaydırdıkça dolan yıldız tozu bir hat, II. Durağa (Dönüşüm) ve III. Durağa (Tekâmül) uzanır. Her durağın üç kapısı, noktalardan çizilmiş sembolleriyle kart olarak anlatılır.
+Kaydırmayla ilerleyen gerçek zamanlı 3D tanıtım sitesi: uzayda süzülen, tepesinde sekiz köşeli yıldız olan bir kapı açılır; kamera içeri girer, on ışık kapısından geçip spiral galaksinin merkezine varır (I. Durak · Fark Ediş). Ardından kamera galaksinin üstüne yükselir ve yol sayfa içinde sürer: kaydırdıkça dolan yıldız tozu bir hat, II. Durağa (Dönüşüm), III. Durağa (Tekâmül) ve IV. Durağa (Eğitim) uzanır. Durakların kapıları, noktalardan çizilmiş sembolleriyle kart olarak anlatılır.
 
 Derleme adımı yoktur: düz HTML, CSS ve JavaScript.
 

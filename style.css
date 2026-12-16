@@ -286,13 +286,14 @@ body.is-light .copy h2,body.is-light .copy p,body.is-light .flow-steps li{text-s
 .rsteps h3,.rcard h3{font-size:clamp(20px,1.7vw,25px);margin-bottom:6px}
 .rsteps p,.rcard p:not(.gate-num),.rnote{font-size:14.5px!important;max-width:none!important}
 
-/* II ve III. durak: üç kapı, kart olarak. Her kartta başlığın sembolü yıldız noktalarından */
+/* Durakların kapıları kart olarak. Her kartta başlığın sembolü yıldız noktalarından */
 .rcards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
 .rcard{--c:#ffe3a6;--g:#e8a94a;position:relative;padding:26px 24px 26px;border-radius:22px;overflow:hidden;
   background:linear-gradient(160deg,#0b0e19d9,#06070de6);border:1px solid #d9ae6226;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   transition:border-color .5s,transform .6s cubic-bezier(.2,.7,.2,1),box-shadow .6s}
 .rcard::before{content:"";position:absolute;inset:auto -30% 58% -30%;height:70%;pointer-events:none;
   background:radial-gradient(closest-side,color-mix(in srgb,var(--g) 30%,transparent),transparent);opacity:.55;transition:opacity .6s}
+#durak3 .rcards,#durak4 .rcards{grid-template-columns:repeat(2,1fr)}
 #durak2 .rcard{--c:#bdf0ff;--g:#3fc9f5;border-color:#6fd6ff26}
 #durak2 .rcard:nth-child(2){--g:#b06bff}
 .rcard .sym{position:relative;display:block;width:92px;height:92px;margin:4px 0 18px;overflow:visible}
@@ -322,7 +323,7 @@ body.is-light .copy h2,body.is-light .copy p,body.is-light .flow-steps li{text-s
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;filter:none;transition:none}.spin,#durak1 .emblem .dots{animation:none}}
 
 @media (max-width:980px){
-  .rcards{grid-template-columns:1fr;gap:14px}
+  .rcards,#durak3 .rcards,#durak4 .rcards{grid-template-columns:1fr;gap:14px}
   .rcard{display:grid;grid-template-columns:72px 1fr;column-gap:18px;padding:20px 18px}
   .rcard .sym{grid-row:1/4;width:72px;height:72px;margin:2px 0 0}
 }

@@ -1,4 +1,4 @@
-// Yolesca — tek akış: 3D yolculuk I. durakta biter; II ve III. durak sayfa içinde, yol hattıyla anlatılır.
+// Yolesca — tek akış: 3D yolculuk I. durakta biter; II, III ve IV. durak sayfa içinde, yol hattıyla anlatılır.
 // Yolesca V3 — "Kapı": uzayda süzülen, üzerinde yıldız olan bir kapı açılır; kamera içeri girip
 // on kapılı yolculuktan galaksinin merkezine varır. Hepsi kodla üretilir (Three.js + Lenis, MIT).
 import * as THREE from 'three';
@@ -899,7 +899,8 @@ const marks = [
   ...gateSections.map((el) => ({ el, num: el.querySelector('.gate-num').textContent, name: el.querySelector('h3').textContent })),
   { el: arrive, num: '∞', name: 'Varış' }, { el: mapSec, num: '✦', name: 'Harita' },
   { el: stopSecs[0], num: 'I', name: 'Fark Ediş' }, { el: stopSecs[1], num: 'II', name: 'Dönüşüm' },
-  { el: stopSecs[2], num: 'III', name: 'Tekâmül' }, { el: $('#ilkeler'), num: '✦', name: 'İlkeler' },
+  { el: stopSecs[2], num: 'III', name: 'Tekâmül' }, { el: stopSecs[3], num: 'IV', name: 'Eğitim' },
+  { el: $('#ilkeler'), num: '✦', name: 'İlkeler' },
 ];
 // Duraklar yolun içinde: offsetTop yola göre ölçülür, sıralama sayfadaki gerçek konuma göre yapılır
 const absTop = (el) => el.getBoundingClientRect().top + scrollY;
