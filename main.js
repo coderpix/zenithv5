@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = (s) => document.querySelector(s);
@@ -875,13 +876,32 @@ function setupRenderer() {
   camera.updateProjectionMatrix();
   if (!small && !calm) {
     if (!composer) {
+      // Ara görüntü yarım kayan noktalı: 8 bitte koyu tonlar basamaklanır, ışımalarda halka halka çizgiler çıkardı.
       // Kenar yumuşatmalı hedef: parıltı efekti açıkken kenarlar tırtıklanmasın
-      const target = new THREE.WebGLRenderTarget(W * dpr, H * dpr, { samples: 4 });
+      const target = new THREE.WebGLRenderTarget(W * dpr, H * dpr, { samples: 4, type: THREE.HalfFloatType });
       composer = new EffectComposer(renderer, target);
       composer.addPass(new RenderPass(scene, camera));
       bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.95, 0.7, 0.12);
+      // Üst üste binen ışıklar 1'i aşıp parıltıyı patlatmasın: 8 bitteki görünüm korunur, yalnızca geçişler pürüzsüzleşir
+      composer.addPass(new ShaderPass({
+        uniforms: { tDiffuse: { value: null } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ gl_FragColor = clamp(texture2D(tDiffuse, vUv), 0.0, 1.0); }',
+      }));
+      // Parıltının saydamlığı 1'i aşar; 8 bitte kendiliğinden kırpılırdı, burada elle kırpılır (yoksa sahne ağarır)
+      const glowAdd = bloom.blendMaterial;
+      glowAdd.fragmentShader = glowAdd.fragmentShader.replace(/\}\s*$/, 'gl_FragColor = clamp(gl_FragColor, 0.0, 1.0); }');
       composer.addPass(bloom);
-      composer.addPass(new OutputPass());
+      const output = new OutputPass();
+      // Ekran yine 8 bit: son adımda bir tonluk, gözle seçilmeyen kum eklenir; kalan basamaklar da erir
+      const fs = output.material.fragmentShader, end = fs.lastIndexOf('}');
+      output.material.fragmentShader = `${fs.slice(0, end)}
+        vec2 px = gl_FragCoord.xy;
+        float n1 = fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715))));
+        float n2 = fract(52.9829189 * fract(dot(px + 47.0, vec2(0.00583715, 0.06711056))));
+        gl_FragColor.rgb += (n1 + n2 - 1.0) / 255.0;
+      }`;
+      composer.addPass(output);
     }
     composer.setPixelRatio(dpr);
     composer.setSize(W, H);
