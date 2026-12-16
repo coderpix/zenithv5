@@ -905,7 +905,7 @@ const marks = [
 // Duraklar yolun içinde: offsetTop yola göre ölçülür, sıralama sayfadaki gerçek konuma göre yapılır
 const absTop = (el) => el.getBoundingClientRect().top + scrollY;
 marks.sort((a, b) => absTop(a.el) - absTop(b.el));
-let lastMark = null;
+let lastMark = null, dimNow = 0;
 function hud(s) {
   const vh = innerHeight;
   let cur = marks[0];
@@ -940,7 +940,9 @@ function sections() {
   // Yol okunurken galaksi biraz geri çekilir (karartma); yol bitince yeniden açılır
   const into = smooth(-vh * 0.4, vh * 0.3, y + vh - roadTop);
   const out = smooth(roadTop + roadH - vh * 0.6, roadTop + roadH + vh * 0.4, y + vh);
-  dimmer.style.opacity = ((small ? 0.72 : 0.5) * into * (1 - out)).toFixed(3);
+  const dim = (small ? 0.72 : 0.5) * into * (1 - out);
+  dimNow = flight ? dimNow + (dim - dimNow) * 0.06 : dim;
+  dimmer.style.opacity = dimNow.toFixed(3);
 }
 
 /* ---------- Boşluk tuşu: sayfa sayfa sıçramak yerine bir sonraki sahneye sinematik geçiş ----------
@@ -1030,6 +1032,101 @@ addEventListener('popstate', () => {
   else if (history.state && history.state.patika) openPatika(history.state.patika, $(`.rcard[data-path="${history.state.patika}"]`), false);
 });
 
+/* ================= Sinematik geçiş =================
+   Üst menü ve en alttaki "Kapıya dön" sayfayı hızla sarmaz: yazılar söner, kamera bulunduğu yerden hedefe
+   yolun üzerinden uçar (galaksiden merkeze süzülür, kapıların içinden geçer, eşikten çıkar), varınca yazılar belirir.
+   Uçuş boyunca kamerayı kaydırma değil bu zaman çizelgesi sürer. Dokunmak, kaydırmak ya da tuşa basmak hızlandırır. */
+const FADE = 700;
+const gentle = (x) => x * x * x * (x * (x * 6 - 15) + 10);   // başı da sonu da yumuşak
+let flight = null;
+// Bölümün okunacağı yer: kısa bölümde yazının ortası, uzun bölümde başı
+function landY(el) {
+  if (el.id === 'giris') return 0;
+  const r = (el.querySelector(':scope > .copy') || el).getBoundingClientRect(), vh = innerHeight;
+  const y = r.top + scrollY + (r.height <= vh ? r.height / 2 - vh / 2 : 0);
+  return clamp(y, 0, document.documentElement.scrollHeight - vh);
+}
+function flyTo(el) {
+  const y = landY(el);
+  const to = {
+    u: mapU(y),
+    orbit: ease(clamp((y - orbitFrom) / Math.max(1, orbitTo - orbitFrom))),
+    tail: clamp((y - orbitTo) / Math.max(1, endS - orbitTo)),
+  };
+  const from = { u: uNow, orbit: orbitNow, tail: tailNow };
+  const dU = Math.abs(to.u - from.u), dO = Math.abs(to.orbit - from.orbit);
+  const uMs = dU > 0.002 ? 1800 + 3800 * dU : 0;
+  const oMs = dO > 0.002 ? 3600 * Math.max(0.4, dO) : 0;
+  const lap = uMs && oMs ? Math.min(uMs, oMs) * 0.35 : 0;      // iki hareket iç içe geçer, arada durulmaz
+  const outward = to.orbit > from.orbit;                       // dışarı: önce yol, sonra yükseliş; içeri: tersi
+  const lead = 300;
+  const total = Math.max(lead + uMs + oMs - lap, 2600);
+  flight = {
+    el, y, from, to, uMs, oMs, total, t: 0, speed: 1, jumped: false, landed: false,
+    uAt: outward ? lead : lead + oMs - lap, oAt: outward ? lead + uMs - lap : lead, lead,
+  };
+  if (lenis) lenis.stop();
+  root.classList.add('flying');
+}
+function stepFlight(dt) {
+  const f = flight, at = (start, ms) => (ms ? gentle(clamp((f.t - start) / ms)) : 1);
+  f.t += dt * f.speed;
+  // Yazılar söndükten sonra sayfa görünmeden hedefe alınır
+  if (!f.jumped && f.t >= FADE) {
+    f.jumped = true;
+    if (lenis) lenis.scrollTo(f.y, { immediate: true, force: true }); else scrollTo(0, f.y);
+  }
+  uNow = lerp(f.from.u, f.to.u, at(f.uAt, f.uMs));
+  orbitNow = lerp(f.from.orbit, f.to.orbit, at(f.oAt, f.oMs));
+  tailNow = lerp(f.from.tail, f.to.tail, at(f.lead, f.total - f.lead));
+  // Kamera eşiğe yaklaşınca kanatlar açılır, uzaklaşınca kapanır
+  const open = smooth(doorU - 15 / PATH_LEN, doorU - 9 / PATH_LEN, uNow);
+  openNow += (open - openNow) * (1 - Math.exp(-dt * f.speed / 260));
+  if (!f.landed && f.t >= f.total - 800) { f.landed = true; landText(f.el); }
+  if (f.t >= f.total) {
+    flight = null;
+    if (lenis) lenis.start();
+    f.el.tabIndex = -1;
+    f.el.focus({ preventScroll: true });
+  }
+}
+// Varılan bölümün yazıları ilk açılıştaki gibi yeniden belirsin: önce geçişsiz başa al, sonra oynat
+function landText(el) {
+  const items = $$('.split.in, .reveal.in').filter((x) => {
+    const r = x.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight;
+  });
+  const hero = el.id === 'giris';
+  root.classList.add('text-reset');
+  if (hero) root.classList.remove('hero-in');
+  for (const x of items) x.classList.remove('in');
+  for (const x of $$('.hero .c, .hero-lead, .hero-note, .hero-menu')) void getComputedStyle(x).opacity;
+  for (const x of items) for (const c of [x, ...x.querySelectorAll('.c')]) void getComputedStyle(c).opacity;
+  root.classList.remove('text-reset', 'flying');
+  requestAnimationFrame(() => {
+    if (hero) root.classList.add('hero-in');
+    for (const x of items) x.classList.add('in');
+  });
+}
+for (const link of $$('.top a[href^="#"], .foot-back')) {
+  link.addEventListener('click', (e) => {
+    const el = document.getElementById(link.hash.slice(1));
+    // Hareket azaltma açıksa, 3D yoksa ya da yeni sekmede açılıyorsa olağan bağlantı gibi çalışır
+    if (!el || calm || !renderer || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); e.stopPropagation();      // Lenis'in hızlı kaydırması devreye girmesin
+    if (Math.abs(landY(el) - scrollY) < 8 && !flight) return;
+    flyTo(el);
+  });
+}
+for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
+  addEventListener(type, (e) => {
+    if (!flight || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
+    if (e.target.closest && e.target.closest('.top a')) return;   // uçarken menüden başka hedef seçilebilir
+    if (type !== 'pointerdown') { e.preventDefault(); e.stopPropagation(); }
+    if (flight.t > 1200) flight.speed = 3;        // tıklamadan kalan kaydırma ivmesi uçuşu hızlandırmasın
+  }, { capture: true, passive: false });
+}
+
 /* ================= Ana döngü ================= */
 let uNow = 0, light = 0, openNow = 0, orbitNow = 0, tailNow = 0, last = performance.now();
 const orbitPos = new THREE.Vector3();
@@ -1050,6 +1147,7 @@ function frame(t) {
   // Haritadan sonra sayfa içi yol: kamera galaksinin çevresinde çok yavaş döner, yol bittikçe biraz uzaklaşır
   const T = clamp((s - orbitTo) / Math.max(1, endS - orbitTo));
   tailNow = calm ? T : tailNow + (T - tailNow) * (1 - Math.exp(-dt / 400));
+  if (flight) stepFlight(dt);
 
   if (renderer) {
     pointUniforms.uTime.value = t * 0.001;
@@ -1071,7 +1169,8 @@ function frame(t) {
       const th = lerp(0, camera.aspect < 1 ? 0.7 : 0.78, orbitNow) + 0.2 * tailNow;
       const ph = lerp(0, 0.6, orbitNow) + 1.6 * tailNow + (calm ? 0 : t * 0.000015 * orbitNow);
       orbitPos.set(Math.sin(ph) * Math.cos(th) * r, Math.sin(th) * r, Math.cos(ph) * Math.cos(th) * r).add(FINAL);
-      camPos.copy(orbitPos);
+      // Uçuşta iki hareket iç içe geçer: süzülme bitmeden kamera kapılara doğru çekilmeye başlar
+      if (flight) camPos.lerp(orbitPos, lerp(1, smooth(0, 0.3, orbitNow), clamp(flight.t / 600))); else camPos.copy(orbitPos);
       look.lerp(FINAL, clamp(orbitNow * 4));
     }
     camera.position.copy(camPos);
