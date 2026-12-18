@@ -521,6 +521,13 @@ main section:focus{outline:none}
 .flight-skip{position:fixed;left:0;right:0;bottom:24px;z-index:15;text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#cdbf9f;
   opacity:0;transition:opacity .6s ease;pointer-events:none}
 .long-flight .flight-skip{opacity:.75;transition-delay:1.2s}
+/* Biyoenerji uçuş molası: Numeroloji'nin boşluklu rakamı yerine su altı turkuaz .num ve başlık düzeni */
+.flight-note.biyo-step::before{content:"";position:fixed;left:50%;bottom:-30px;width:min(760px,92vw);height:240px;transform:translateX(-50%);z-index:-1;pointer-events:none;border-radius:50%;
+  background:radial-gradient(closest-side,rgb(2 14 19 / .48),transparent 78%);filter:blur(26px)}
+.flight-note.biyo-step .eyebrow{font:600 11px var(--sans);letter-spacing:.34em;text-transform:uppercase;color:#bdf0ff;text-shadow:0 1px 3px #020a0de6,0 0 14px #020a0d99}
+.flight-note.biyo-step .eyebrow b{display:inline-block;margin-right:12px;font:italic 300 32px/1 var(--serif);letter-spacing:0;color:#3fc9f5;vertical-align:-5px;text-shadow:0 0 18px #3fc9f566}
+.flight-note.biyo-step strong{margin-top:14px;font:300 clamp(38px,4.4vw,72px)/1.04 var(--serif);letter-spacing:-.02em;color:#eef8fa;text-shadow:0 1px 3px #020a0de6,0 0 18px #020a0dcc}
+.flight-note.biyo-step em{font-style:italic;color:#bdf0ff}
 
 /* On adım: yazı, ekran boyunun %60'ı kadar kaydırma boyunca yerinde durur; okumaya zaman kalır (main.js GATE_HOLD) */
 .gate,.gate:nth-of-type(even){--at:calc(50vh - var(--h,240px) / 2);height:165vh;min-height:0;align-items:flex-start;padding-block:calc((165vh - 60vh - var(--h,240px)) / 2)}
@@ -603,39 +610,46 @@ main section:focus{outline:none}
 @media (max-width:980px){.top nav{gap:14px;font-size:11px}.top nav svg{width:17px;height:17px}}
 
 /* ---------- Kapının anahtarları: kapı sahnesinde sağda, alt alta üç yol ----------
-   Her anahtar: kapıya doğru uzanan dişli bir sap, yuvarlak baş (yolun yıldız sembolü) ve adı. */
+   Her anahtar: 3D yıldız tozu anahtarıyla aynı siluette dişli mil, sarmal boğumlar ve taçlı başlık. */
 #kapi{position:relative}
-.keys{position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);width:min(340px,30vw);text-align:left}
+.keys{position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);width:min(390px,36vw);text-align:left}
 .keys.reveal{transform:translateY(calc(-50% + 36px))}
 .keys.reveal.in{transform:translateY(-50%)}
-.keys .eyebrow{margin:0 0 22px 96px;text-shadow:0 0 12px #000}
-.keys ul{list-style:none;display:grid;gap:18px}
+.keys .eyebrow{margin:0 0 20px 124px;text-shadow:0 0 12px #000}
+.keys ul{list-style:none;display:grid;gap:10px}
 .keys .reveal,.keys li{transition-delay:0s}
 .keys .hm.key{width:100%;flex-direction:row;justify-content:flex-start;align-items:center;gap:16px;padding:0;border:0;background:none;box-shadow:none;
   font-size:clamp(11px,.9vw,12.5px);letter-spacing:.16em;line-height:1.35;text-align:left;text-shadow:0 0 10px #000,0 0 3px #000;transform:none}
-.keys .hm.key canvas,.keys .hm.key svg{flex:none;width:68px;height:68px;margin:0;padding:6px;border-radius:50%;background:#06070de6;
-  border:1px solid color-mix(in srgb,var(--c) 34%,transparent);box-shadow:0 0 24px -8px var(--g);
-  transition:border-color .4s,box-shadow .5s,transform .6s cubic-bezier(.2,.7,.2,1)}
-/* Sap: noktalı çizgi ve iki diş; anahtar başından kapıya (sola) uzanır */
-.key-shaft{position:relative;flex:none;width:64px;height:12px;margin-right:-16px;
-  background:radial-gradient(circle,var(--c) 1px,transparent 1.5px) 0 50%/6px 4px repeat-x;filter:drop-shadow(0 0 3px var(--g));opacity:.75;
-  transition:transform .6s cubic-bezier(.2,.7,.2,1),opacity .4s}
-.key-shaft::before,.key-shaft::after{content:"";position:absolute;left:4px;top:6px;width:2px;height:9px;
-  background:radial-gradient(circle,var(--c) 1px,transparent 1.5px) 50% 0/2px 4px repeat-y}
-.key-shaft::after{left:14px;height:6px}
-.keys .hm.key:hover .key-shaft,.keys .hm.key:focus-visible .key-shaft{transform:translateX(-10px);opacity:1}
-.keys .hm.key:hover canvas,.keys .hm.key:focus-visible canvas{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 14%,transparent),0 0 30px -6px var(--g);transform:rotate(-18deg)}
-.yol-nudge .keys .hm canvas{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 18%,transparent),0 0 34px -4px var(--g)}
-.yol-nudge .keys .key-shaft{transform:translateX(-10px);opacity:1}
+.key-vis{position:relative;flex:none;width:196px;height:80px;display:block;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.keys .hm.key svg.key-shaft{position:absolute;inset:0;width:196px;height:80px;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;
+  color:color-mix(in srgb,#ffe7b8 44%,var(--c));opacity:.88;transition:opacity .4s,filter .4s}
+.key-shaft g{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.key-shaft .kb{stroke-width:.55;opacity:.26}
+.key-shaft .kd{stroke-width:1.35;stroke-dasharray:0 2.2;filter:drop-shadow(0 0 2.5px var(--g))}
+.keys .hm.key .key-vis canvas,.keys .hm.key .key-vis svg:not(.key-shaft){position:absolute;left:129px;top:13px;width:54px;height:54px;margin:0;padding:4px;
+  border:0;border-radius:50%;background:radial-gradient(circle,#06070df0 0 68%,transparent 100%);
+  box-shadow:0 0 22px -6px var(--g);transition:box-shadow .5s,transform .6s cubic-bezier(.2,.7,.2,1)}
+.keys .hm.key:hover .key-vis,.keys .hm.key:focus-visible .key-vis,.yol-nudge .keys .key-vis{transform:translateX(-10px)}
+.keys .hm.key:hover svg.key-shaft,.keys .hm.key:focus-visible svg.key-shaft,.yol-nudge .keys svg.key-shaft{opacity:1;filter:drop-shadow(0 0 4px var(--g))}
+.keys .hm.key:hover .key-vis canvas,.keys .hm.key:focus-visible .key-vis canvas{box-shadow:0 0 28px -2px var(--g)}
+.yol-nudge .keys .key-vis canvas{box-shadow:0 0 32px 0 var(--g)}
+@media (prefers-reduced-motion:no-preference){
+  .keys .hm.key:hover .kd,.keys .hm.key:focus-visible .kd{animation:keyflow 1.6s linear infinite}
+  @keyframes keyflow{to{stroke-dashoffset:-4.4}}
+}
 @media (max-width:860px){
-  .keys,.keys.reveal,.keys.reveal.in{position:static;transform:none;width:100%;margin-top:28px}
+  .keys,.keys.reveal,.keys.reveal.in{position:static;transform:none;width:100%;margin-top:22px}
   .keys.reveal{transform:translateY(24px)}
   .keys.reveal.in{transform:none}
-  .keys .eyebrow{margin:0 0 14px}
-  .keys ul{gap:10px}
-  .keys .hm.key canvas,.keys .hm.key svg{width:52px;height:52px;padding:4px}
-  .key-shaft{width:34px;margin-right:-12px}
-  #kapi{padding-bottom:12vh}
+  .keys .eyebrow{margin:0 0 14px;text-align:center}
+  .keys ul{grid-template-columns:repeat(3,1fr);gap:6px}
+  .keys .hm.key{flex-direction:column;justify-content:flex-start;gap:7px;text-align:center;font-size:10px;letter-spacing:.04em;text-transform:none}
+  .key-vis{width:54px;height:54px}
+  .keys .hm.key .key-vis canvas,.keys .hm.key .key-vis svg:not(.key-shaft){position:static;width:54px;height:54px;padding:4px;
+    border:1px solid color-mix(in srgb,var(--c) 34%,transparent);background:#06070de6}
+  .key-shaft{display:none}
+  #kapi{padding-bottom:5vh}
+  #kapi .copy{margin-bottom:0}
 }
 
 /* Üst menü "Yolculuk": üç yolun açılır listesi */
@@ -670,38 +684,8 @@ main section:focus{outline:none}
 .drop button:disabled i{opacity:.3}
 .drop button span{margin-left:auto;padding:2px 8px;border-radius:99px;border:1px solid #d9ae6255;font-size:9px;letter-spacing:.2em;color:#cdbf9f}
 
-/* Telefonda anahtarlar kapıyı örtmesin: giriş menüsü gibi tek sıra, sap gizli */
-@media (max-width:860px){
-  .keys{margin-top:22px}
-  .keys .eyebrow{text-align:center}
-  .keys ul{grid-template-columns:repeat(3,1fr);gap:6px}
-  .keys .hm.key{flex-direction:column;justify-content:flex-start;gap:7px;text-align:center;font-size:10px;letter-spacing:.04em;text-transform:none}
-  .key-shaft{display:none}
-  #kapi .copy{margin-bottom:0}
-}
-
-/* Ayrıntılı anahtar: soluk ince çizim üstünde yıldız tozu gibi noktalı parlak çizim */
-.key-shaft{width:124px;height:30px;margin-right:-14px;background:none;overflow:visible;opacity:.85;color:var(--c)}
-.key-shaft::before,.key-shaft::after{display:none}
-.key-shaft g{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
-.key-shaft .kb{stroke-width:.6;opacity:.28}
-.key-shaft .kd{stroke-width:1.5;stroke-dasharray:0 2.6;filter:drop-shadow(0 0 2.5px var(--g))}
-@media (prefers-reduced-motion:no-preference){
-  .keys .hm.key:hover .kd,.keys .hm.key:focus-visible .kd{animation:keyflow 1.6s linear infinite}
-  @keyframes keyflow{to{stroke-dashoffset:-5.2}}
-}
-@media (max-width:860px){#kapi{padding-bottom:5vh}}
-
 /* Bilinçaltı: mor ton (Biyoenerji'nin turkuazından ayrılır) */
 .hm.iv,.drop button.iv,.drop a.iv{--c:#e6d2ff;--g:#b06bff}
-.keys .hm.key svg.key-shaft{width:124px;height:30px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;transform:none}
-.keys .hm.key:hover svg.key-shaft,.keys .hm.key:focus-visible svg.key-shaft{transform:translateX(-10px);box-shadow:none;opacity:1}
-.yol-nudge .keys svg.key-shaft{transform:translateX(-10px);opacity:1}
-
-/* Kapıya uçan anahtar (main.js keyToDoor): yazılar sönerken de görünür kalır */
-.key-ghost{position:fixed;z-index:17;pointer-events:none;color:var(--c);will-change:transform,opacity}
-.key-ghost svg,.key-ghost canvas{width:100%;height:100%;display:block;overflow:visible}
-.key-ghost canvas{border-radius:50%}
 /* Telefonda anahtar sırası kapının üstüne düşer: arkasına koyu, buzlu bir şerit */
 @media (max-width:860px){
   .keys{padding:14px 10px 12px;border-radius:20px;background:#05060cc7;border:1px solid #d9ae6224;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -763,11 +747,33 @@ main section:focus{outline:none}
 .yol-gec .isik-perde{position:absolute;inset:0;width:100%;height:100%;display:block}
 .yol-gec{overflow:hidden}
 
-/* Kalıcı tuval içinde Biyoenerji dünyası aktifken: yalnız Biyoenerji arayüzü görünür */
+/* Kalıcı tuval içinde Biyoenerji dünyası aktifken: yalnız Biyoenerji arayüzü ve turkuaz tema görünür */
+html.in-biyo{--fg:#eef8fa;--muted:#cfe4e8}
 html.in-biyo,html.in-biyo body{background:#020a0d}
+html.in-biyo :focus-visible{outline-color:#3fc9f5}
 html.in-biyo #numMain,html.in-biyo #hud,html.in-biyo .vignette,html.in-biyo .dim,
-html.in-biyo #yolWait,html.in-biyo #davet,html.in-biyo #flightNote,html.in-biyo .flight-skip,
+html.in-biyo #yolWait,html.in-biyo #davet,
 html.in-biyo footer{display:none!important}
+html.in-biyo.flying #biyoMount #story,html.in-biyo.flying #biyoMount .note{opacity:0!important;pointer-events:none!important;transition:opacity .5s ease}
+html.in-biyo #flightNote em{color:#bdf0ff}
+html.in-biyo .flight-skip{font:400 11px var(--sans);letter-spacing:.3em;color:#9fd8e4;text-shadow:0 1px 6px #020a0de6}
 #biyoMount{position:relative;z-index:2;opacity:0;transition:opacity .75s ease}
 html.in-biyo-ui #biyoMount{opacity:1}
-html.in-biyo #top.solid::before{background:rgb(2 10 13 / .72)}
+html.in-biyo .top::before{background:rgb(2 10 13 / .76)}
+html.in-biyo [data-roll]::after{color:#bdf0ff}
+html.in-biyo .top nav svg,html.in-biyo .nav-drop-btn svg,html.in-biyo .mm-item svg{stroke:#bdf0ff;filter:drop-shadow(0 0 5px #3fc9f566)}
+html.in-biyo .top nav svg .f,html.in-biyo .nav-drop-btn svg .f,html.in-biyo .mm-item svg .f{fill:#bdf0ff}
+html.in-biyo .top nav svg .k,html.in-biyo .mm-item svg .k{fill:#020a0d}
+html.in-biyo .top nav a:hover svg,html.in-biyo .top nav a:focus-visible svg{filter:drop-shadow(0 0 8px #6fd6ff)}
+html.in-biyo .caret{border-color:#bdf0ff}
+html.in-biyo .drop{background:linear-gradient(160deg,#06222af2,#020c10f7);border-color:#6fd6ff3a;box-shadow:0 24px 60px -24px #000,0 0 40px -24px #3fc9f5}
+html.in-biyo .drop button:disabled{color:#9fc4cc88}
+html.in-biyo .drop button span{border-color:#6fd6ff4d;color:#9fd8e4}
+html.in-biyo .menu-btn{border-color:#6fd6ff66;background:#020c10cc;box-shadow:0 0 18px -8px #3fc9f5}
+html.in-biyo .menu-btn i{background:#bdf0ff}
+html.in-biyo .mmenu{background:radial-gradient(120% 80% at 50% 30%,#052028e8,#020a0df4)}
+html.in-biyo .mm-item{border-bottom-color:#6fd6ff24}
+html.in-biyo .mm-sub button:disabled{color:#9fc4cc88}
+html.in-biyo .mm-sub button span{border-color:#6fd6ff4d;color:#9fd8e4}
+html.in-biyo.has-cursor .cursor{border-color:#6fd6ffb0}
+html.in-biyo.has-cursor .cursor.big{background:#3fc9f526}

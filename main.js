@@ -11,6 +11,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { isikPerde, kemerZaman, KAPI_C } from './isik-perde.js';
 import { createBiyoWorld } from './biyo-world.js';
+import { createKeyLock } from './key-lock.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -870,6 +871,7 @@ const door = (() => {
   scene.add(g);
   return { g, leaves, lightU: lightMat.uniforms, rayU: rayMat.uniforms, portalPlane, portalMat, doorGlow, topStar, topGlow, warm, baseY };
 })();
+const keyLock = renderer ? createKeyLock({ door, YOL_SYMBOLS, YOL_COLORS, pointUniforms, small }) : null;
 
 scene.add(new THREE.AmbientLight('#8a94c8', 0.6));
 const rim = new THREE.DirectionalLight('#9fb0ff', 1.4);
@@ -1119,7 +1121,7 @@ addEventListener('keydown', (e) => {
   const down = (e.code === 'Space' && !e.shiftKey) || e.code === 'PageDown';
   const up = (e.code === 'Space' && e.shiftKey) || e.code === 'PageUp';
   if (!down && !up) return;
-  if (openPath || gateLock || davetOpen || activeWorld || portalTrans) return;   // yan yol açıkken boşluk tuşu paneli kaydırır; girişte önce yol seçilir
+  if (openPath || gateLock || davetOpen || activeWorld || portalTrans || keyLock?.busy) return;   // yan yol açıkken boşluk tuşu paneli kaydırır; girişte önce yol seçilir
   e.preventDefault();
   const vh = innerHeight;
   const from = keyTarget ?? scrollY;
@@ -1246,14 +1248,24 @@ function showNote(sec) {
   note.classList.toggle('on', !!sec);
   if (!sec) return;
   const step = sec.classList.contains('gate');
+  const biyoStage = sec.classList.contains('stage');
   const h = sec.querySelector(step ? 'h3' : 'h2'), em = h.querySelector('em');
   const full = h.textContent.trim(), mark = em ? em.textContent.trim() : '', at = full.lastIndexOf(mark);
   const top = note.querySelector('p'), title = note.querySelector('strong');
-  top.textContent = sec.querySelector(step ? '.gate-num' : '.eyebrow').firstChild.textContent.trim();   // "Açık/Yakında" etiketi olmadan
+  const lbl = sec.querySelector(step ? '.gate-num' : (biyoStage ? '.num' : '.eyebrow'));
+  if (biyoStage) {
+    const bEl = lbl.querySelector('b');
+    const restText = [...lbl.childNodes].filter((n) => n !== bEl).map((n) => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+    if (bEl) top.replaceChildren(Object.assign(document.createElement('b'), { textContent: bEl.textContent.trim() }), restText ? ` ${restText}` : '');
+    else top.textContent = lbl.textContent.replace(/\s+/g, ' ').trim();
+  } else {
+    top.textContent = !step ? lbl.firstChild.textContent.trim() : lbl.textContent.replace(/\s+/g, ' ').trim();
+  }
   title.textContent = mark ? full.slice(0, at) : full;
   if (mark) title.append(Object.assign(document.createElement('em'), { textContent: mark }), full.slice(at + mark.length));
-  note.classList.toggle('step', step);
-  note.style.setProperty('--gate', step ? getComputedStyle(sec).getPropertyValue('--gate') || '#d9ae62' : '#d9ae62');
+  note.classList.toggle('step', step && !biyoStage);
+  note.classList.toggle('biyo-step', biyoStage);
+  note.style.setProperty('--gate', biyoStage ? '#3fc9f5' : (step ? getComputedStyle(sec).getPropertyValue('--gate') || '#d9ae62' : '#d9ae62'));
   for (const x of [top, title]) x.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'ease-out' });
 }
 function flyTo(el, rests = true) {
@@ -1312,7 +1324,7 @@ function stepFlight(dt) {
   // Kendi sayfası olan yolda: kanatlar açılır açılmaz geçiş başlar ("Eşikten geç" ekranına inilmez)
   // Kamera kapıya varmadan başlamaz: ilk ekrandan seçilince de uçuş numerolojideki gibi kapıya kadar sürer
   if (f.onOpen && openNow > 0.5 && f.t >= f.total - 1100) { const go = f.onOpen; f.onOpen = null; go(); }
-  if (!f.landed && f.t >= f.total - 800) { f.landed = true; landText(f.el); }
+  if (!f.landed && !f.skipLand && f.t >= f.total - 800) { f.landed = true; landText(f.el); }
   if (f.t >= f.total) {
     flight = null;
     if (f.onOpen) { f.onOpen(); return; }
@@ -1409,8 +1421,42 @@ function chooseYol(yol, name = '') {
   if (lenis && !gateLock && !flight && !portalTrans) lenis.start();
 }
 
-function startPortalEnter(yol, fromKeyEl = null, pushHistory = true) {
-  if (activeWorld || portalTrans || exitBusy) return;
+function unlockAtDoor(yol, fromKeyEl, onUnlock) {
+  if (calm || !keyLock) { onUnlock(); return; }
+  const runPlay = () => keyLock.play({ yol, fromEl: fromKeyEl, camera, onUnlock });
+  if (fromKeyEl || Math.abs(uNow - PORTAL_EXIT_U) < 0.04) {
+    runPlay();
+    return;
+  }
+  flyTo(doorSec, false);
+  if (flight) {
+    flight.speed = 1.6;
+    flight.skipLand = true;
+    flight.onDone = runPlay;
+  } else runPlay();
+}
+
+function startBiyoAnalizFlight(world) {
+  if (!world || world.flying) return;
+  if (lenis) lenis.stop();
+  root.classList.add('flying', 'long-flight');
+  world.flyToRoad({
+    onNote: (el) => showNote(el),
+    onDone: (targetY) => {
+      showNote(null);
+      root.classList.remove('flying', 'long-flight');
+      if (lenis) {
+        lenis.resize();
+        lenis.scrollTo(targetY, { immediate: true, force: true });
+        lenis.start();
+      } else scrollTo(0, targetY);
+      world.readScroll();
+    },
+  });
+}
+
+function startPortalEnter(yol, fromKeyEl = null, pushHistory = true, opts = null) {
+  if (activeWorld || portalTrans || exitBusy || keyLock?.busy) return;
   const world = getWorld(yol);
   world.preload(biyoMount);
   flight = null;
@@ -1421,7 +1467,7 @@ function startPortalEnter(yol, fromKeyEl = null, pushHistory = true) {
   root.classList.add('gate-lock', 'yol-gecis');
   const beginFlight = () => {
     const dU = Math.abs(PORTAL_CROSS_U - uNow);
-    const dur = fromKeyEl ? clamp(1550 + dU * 2400, 1550, 2400) : clamp(1750 + dU * 3200, 1850, 3200);
+    const dur = clamp(1550 + dU * 2400, 1550, 2400);
     portalTrans = {
       mode: 'enter',
       yol,
@@ -1433,12 +1479,12 @@ function startPortalEnter(yol, fromKeyEl = null, pushHistory = true) {
       t: 0,
       dur,
       pushHistory,
+      toAnaliz: !!opts?.toAnaliz,
     };
     door.portalPlane.visible = true;
     root.classList.add('flying');
   };
-  if (fromKeyEl) keyToDoor(fromKeyEl, beginFlight);
-  else beginFlight();
+  unlockAtDoor(yol, fromKeyEl, beginFlight);
 }
 
 function completePortalEnter(tr) {
@@ -1459,18 +1505,22 @@ function completePortalEnter(tr) {
   if (lenis) {
     lenis.resize();
     lenis.scrollTo(0, { immediate: true, force: true });
-    lenis.start();
+    if (!tr.toAnaliz) lenis.start();
   }
   tr.world.enter(camera.fov);
   requestAnimationFrame(() => root.classList.add('in-biyo-ui'));
   if (tr.pushHistory) history.pushState({ yol: tr.yol }, '', `?yol=${tr.yol}`);
+  if (tr.toAnaliz) startBiyoAnalizFlight(tr.world);
 }
 
-async function exitActiveWorld(targetEl = doorSec, nextYol = null, fromPop = false) {
+async function exitActiveWorld(targetEl = doorSec, nextYol = null, fromPop = false, nextOpts = null) {
   if (!activeWorld || exitBusy) return;
   exitBusy = true;
   const cur = activeWorld;
-  root.classList.remove('in-biyo-ui');
+  showNote(null);
+  note.classList.remove('biyo-step');
+  cur.world.cancelFlight();
+  root.classList.remove('in-biyo-ui', 'long-flight');
   if (lenis) lenis.stop();
   await cur.world.prepareExit(camera.fov);
   cur.world.leave();
@@ -1487,6 +1537,7 @@ async function exitActiveWorld(targetEl = doorSec, nextYol = null, fromPop = fal
   }
   chooseYol(nextYol || null);
   gateLock = true;
+  keyLock?.reset();
   uNow = PORTAL_CROSS_U;
   openNow = 1;
   orbitNow = 0;
@@ -1507,6 +1558,7 @@ async function exitActiveWorld(targetEl = doorSec, nextYol = null, fromPop = fal
     dur: 1700,
     nextTarget: targetEl,
     nextYol,
+    nextOpts,
   };
   exitBusy = false;
   if (!fromPop && !nextYol) history.pushState({}, '', location.pathname + (targetEl === doorSec ? '#kapi' : ''));
@@ -1534,14 +1586,35 @@ for (const b of $$('[data-yol]')) {
       exitActiveWorld(doorSec, yol);
       return;
     }
-    if (portalTrans) return;
+    if (portalTrans || keyLock?.busy) return;
     chooseYol(yol, b.textContent.trim());
     if (page) { root.classList.add('gate-lock', 'yol-gecis'); gateLock = true; }
     if (calm || !renderer) { if (page) location.href = page; else scrollTo(0, landY(openSec)); return; }
     const done = page ? () => goPage(page) : null;
-    // Kapıdaki anahtarlardan seçildiyse: anahtar kapıya uçar, kilitte döner, kapı hızlıca açılır
-    if (b.classList.contains('key')) keyToDoor(b, () => { flyTo(openSec, false); if (flight) { flight.speed = 1.6; flight.onOpen = done; } });
-    else { flyTo(openSec, false); if (flight) flight.onOpen = done; }
+    // Seçilen yolun 3D anahtarı kapının önüne gelip kilide girer, 90° döner ve kapı açılır
+    unlockAtDoor(yol, b.classList.contains('key') ? b : null, () => {
+      flyTo(openSec, false);
+      if (flight) { flight.speed = 1.55; flight.onOpen = done; }
+    });
+  });
+}
+
+// Üst/mobil menü "Analiz": seçilen yolun kapısından girip aşamaların üzerinden uçarak durak bölümüne iner
+for (const b of $$('[data-analiz]')) {
+  b.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); e.stopPropagation();
+    closeDrop();
+    davetClose();
+    const yol = b.dataset.analiz;
+    if (calm || !renderer) { location.href = 'biyo-prototip.html#yol'; return; }
+    if (activeWorld) {
+      if (activeWorld.yol === yol) { startBiyoAnalizFlight(activeWorld.world); return; }
+      exitActiveWorld(doorSec, yol, false, { toAnaliz: true });
+      return;
+    }
+    if (portalTrans || keyLock?.busy) return;
+    startPortalEnter(yol, null, true, { toAnaliz: true });
   });
 }
 // Kapıdan geçiş: ekran kapının altın ışığıyla dolar, ardından yolun sayfası açılır (o sayfa aynı ışıkla başlar)
@@ -1616,7 +1689,7 @@ function setMenu(open) {
   if (open) { if (lenis) lenis.stop(); }
   else {
     for (const t of $$('.mm-toggle')) { t.setAttribute('aria-expanded', 'false'); t.parentElement.classList.remove('open'); }
-    if (lenis && !gateLock && !flight && !davetOpen && !openPath) lenis.start();
+    if (lenis && !gateLock && !flight && !portalTrans && !activeWorld?.world.flying && !davetOpen && !openPath) lenis.start();
   }
 }
 menuBtn.addEventListener('click', () => setMenu(!menuOpen));
@@ -1628,53 +1701,10 @@ for (const t of $$('.mm-toggle')) {
   });
 }
 // Seçilen bağlantı ya da yol: katman kapanır, ardından bağlantı kendi işini yapar (uçuş başlar)
-mmenu.addEventListener('click', (e) => { if (e.target.closest('a, [data-yol]')) setMenu(false); }, true);   // yakalama evresinde: bağlantı olayı durdursa da kapanır
+mmenu.addEventListener('click', (e) => { if (e.target.closest('a, [data-yol], [data-analiz]')) setMenu(false); }, true);   // yakalama evresinde: bağlantı olayı durdursa da kapanır
 mmenu.addEventListener('click', (e) => { if (e.target === mmenu) setMenu(false); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) setMenu(false); });
 addEventListener('resize', () => { if (menuOpen && innerWidth > 860) setMenu(false); });
-
-// Anahtar kapıya: seçilen anahtarın bir kopyası ekranda kapının ortasına (kilide) süzülür, kendi ekseninde
-// döner ve ışıyarak söner. Kilide vardığı an kapı açılmaya başlar (onArrive). Telefonda sap gizli: yuvarlak sembol uçar.
-let keyBusy = false;
-function keyToDoor(b, onArrive) {
-  const src = [...b.querySelectorAll('svg.key-shaft, canvas')].find((x) => x.getBoundingClientRect().width > 0);
-  if (!src || keyBusy) { onArrive(); return; }
-  keyBusy = true;
-  if (lenis) lenis.stop();
-  const r = src.getBoundingClientRect(), cs = getComputedStyle(b);
-  const ghost = document.createElement('div');
-  ghost.className = 'key-ghost';
-  ghost.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${cs.getPropertyValue('--c')};--g:${cs.getPropertyValue('--g')}`;
-  if (src.tagName === 'CANVAS') {
-    const c = document.createElement('canvas');
-    c.width = src.width; c.height = src.height;
-    c.getContext('2d').drawImage(src, 0, 0);
-    ghost.append(c);
-  } else ghost.append(src.cloneNode(true));
-  document.body.append(ghost);
-  src.style.visibility = 'hidden';
-  // Kilit: kapının ortası, ekrandaki yeri 3D sahneden hesaplanır
-  camera.updateMatrixWorld();
-  const v = door.g.localToWorld(new THREE.Vector3(0, 4.4, 0.3)).project(camera);   // kanatların birleştiği yer, kilit yüksekliği
-  const tx = (v.x + 1) / 2 * innerWidth, ty = (1 - v.y) / 2 * innerHeight;
-  const shaft = src.tagName !== 'CANVAS';
-  const ox = shaft ? r.width * 0.04 : r.width / 2;          // anahtarın ucu (sapta en soldaki diş) kilide girer
-  const dx = tx - (r.left + ox), dy = ty - (r.top + r.height / 2);
-  ghost.style.transformOrigin = `${ox}px 50%`;
-  const at = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(1.35)`;
-  const anim = ghost.animate([
-    { transform: 'none', opacity: 1, filter: 'none' },
-    { transform: at, opacity: 1, filter: 'drop-shadow(0 0 6px var(--g))', offset: 0.62 },
-    { transform: `${at} perspective(300px) rotateX(-85deg)`, opacity: 1, filter: 'drop-shadow(0 0 14px var(--g)) brightness(1.6)', offset: 0.82 },
-    { transform: `${at} perspective(300px) rotateX(-90deg) scale(.6)`, opacity: 0, filter: 'drop-shadow(0 0 24px var(--g)) brightness(2)' },
-  ], { duration: 1250, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
-  setTimeout(onArrive, 1250 * 0.7);
-  anim.onfinish = () => {
-    ghost.remove();
-    src.style.visibility = '';
-    keyBusy = false;
-  };
-}
 
 // Üst menü "Yolculuk" ve "Analiz": üç yolun listesi açılır; üzerine gelince (fare) ya da tıklayınca
 const drops = $$('.nav-drop');
@@ -1703,7 +1733,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrop(); });
 let nudgeTimer = 0;
 for (const type of ['wheel', 'touchmove']) {
   addEventListener(type, () => {
-    if (!gateLock || flight || portalTrans || activeWorld || !opened || root.classList.contains('yol-bekle')) return;
+    if (!gateLock || flight || portalTrans || activeWorld || keyLock?.busy || !opened || root.classList.contains('yol-bekle')) return;
     root.classList.add('yol-nudge');
     clearTimeout(nudgeTimer);
     nudgeTimer = setTimeout(() => root.classList.remove('yol-nudge'), 1200);
@@ -1711,10 +1741,12 @@ for (const type of ['wheel', 'touchmove']) {
 }
 for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
   addEventListener(type, (e) => {
-    if ((!flight && !portalTrans) || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
+    const biyoFly = activeWorld?.world.flying;
+    if ((!flight && !portalTrans && !keyLock?.busy && !biyoFly) || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
     if (e.target.closest && e.target.closest('.top a, .top button, .mmenu')) return;   // uçarken menüden başka hedef seçilebilir
     if (type !== 'pointerdown') { e.preventDefault(); e.stopPropagation(); }
-    if (flight && flight.t > 900) { flight.speed = 3; root.classList.remove('long-flight'); }        // tıklamadan kalan kaydırma ivmesi uçuşu hızlandırmasın
+    if (biyoFly && activeWorld.world.speedUpFlight()) root.classList.remove('long-flight');
+    if (flight && !flight.skipLand && flight.t > 900) { flight.speed = 3; root.classList.remove('long-flight'); }        // tıklamadan kalan kaydırma ivmesi uçuşu hızlandırmasın
   }, { capture: true, passive: false });
 }
 
@@ -1800,19 +1832,22 @@ function frame(t) {
       if (flight) camPos.lerp(orbitPos, lerp(1, smooth(0, 0.3, orbitNow), clamp(flight.t / 600))); else camPos.copy(orbitPos);
       look.lerp(FINAL, clamp(orbitNow * 4));
     }
+    // Kapı: süzülür, kanatlar açılır, içeriden ışık taşar; anahtar ve kilit aynı yerel uzayda döner
+    door.g.position.y = door.baseY + (calm ? 0 : Math.sin(t * 0.0006) * 0.22);
+    door.g.rotation.y = calm ? 0 : Math.sin(t * 0.00028) * 0.07 * (1 - openNow);
+    for (const l of door.leaves) l.pivot.rotation.y = -l.side * openNow * 1.85;
+    if (keyLock) keyLock.update(dt, t, openNow);
+
     camera.position.copy(camPos);
     const sway = 1;
     if (!calm) camera.position.add(tmpV.set(pmx * (0.8 + orbitNow * 6 * sway), -pmy * (0.5 + orbitNow * 4 * sway), 0));
+    const dw = keyLock ? keyLock.getCameraPose(camera.position, look) : 0;
     camera.lookAt(look);
     sky.position.copy(camera.position);   // uzak gökyüzü kamerayla gelir: haritada uzaklaşınca kenarına varılmaz
     const dz = camera.position.z - (door.g.position.z - 0.32);
     const portalNear = portalTrans ? smooth(5.5, 1.8, dz) : 0;
-    if (!calm) camera.rotateZ(Math.sin(uNow * Math.PI * 3) * 0.04 * (1 - orbitNow) * (1 - portalNear));
+    if (!calm) camera.rotateZ(Math.sin(uNow * Math.PI * 3) * 0.04 * (1 - orbitNow) * (1 - portalNear) * (1 - dw));
 
-    // Kapı: süzülür, kanatlar açılır, içeriden ışık taşar
-    door.g.position.y = door.baseY + (calm ? 0 : Math.sin(t * 0.0006) * 0.22);
-    door.g.rotation.y = calm ? 0 : Math.sin(t * 0.00028) * 0.07 * (1 - openNow);
-    for (const l of door.leaves) l.pivot.rotation.y = -l.side * openNow * 1.85;
     door.lightU.uOpen.value = openNow;
     door.lightU.uTime.value = t * 0.001;
     door.rayU.uOpen.value = openNow;
@@ -1923,8 +1958,12 @@ function frame(t) {
         dust.material.uniforms.uAlpha.value = 1;
         root.classList.remove('flying', 'yol-gecis');
         if (done.nextYol) {
-          if (WORLD_FACTORY[done.nextYol]) startPortalEnter(done.nextYol, null);
-          else { chooseYol(done.nextYol); flyTo(openSec, false); }
+          if (WORLD_FACTORY[done.nextYol]) startPortalEnter(done.nextYol, null, true, done.nextOpts);
+          else {
+            chooseYol(done.nextYol);
+            const target = done.nextTarget && done.nextTarget !== doorSec ? done.nextTarget : openSec;
+            flyTo(target, target !== openSec);
+          }
         } else if (done.nextTarget && done.nextTarget !== doorSec) {
           const isHero = done.nextTarget.id === 'giris';
           chooseYol(isHero ? null : 'numeroloji');
