@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biyoenerji ve NLP Rehberlik · Deneme | Yolesca</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#020a0d">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="biyo.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- DENEME SAYFASI: Biyoenerji ve NLP Rehberlik yolunun ilk iki aşaması. Ana akışa bağlı değildir. -->
+  <canvas id="biyo" aria-hidden="true"></canvas>
+  <div class="veil" id="veil" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="index.html#kapi"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-7-7H7V7H-7ZM0-10 10 0 0 10-10 0Z"/></svg>Yolesca</a>
+    <a class="back" href="index.html#kapi">Kapıya dön</a>
+  </header>
+
+  <!-- Yedi aşamanın halkası: hangi aşamada olduğun -->
+  <ol class="ring" id="ring" aria-label="Aşamalar">
+    <li data-n="1">Farkındalık</li><li data-n="2">Serbestleşme</li><li data-n="3">Arınma</li><li data-n="4">Uyumlama</li>
+    <li data-n="5">Enerji Dengesi</li><li data-n="6">Yenilenme</li><li data-n="7">Bütünleşme</li>
+  </ol>
+
+  <!-- Farkındalık sonunda davet: öz değerlendirme formu (bir kez, aşağı kaydırırken) -->
+  <div class="bdavet" id="bdavet" role="dialog" aria-modal="true" aria-labelledby="bdavetTitle" hidden>
+    <div class="bcard">
+      <p class="num">Farkındalık · Mola</p>
+      <h3 id="bdavetTitle">Şu anki hâline <em>bir bak.</em></h3>
+      <p>Yola devam etmeden önce kendi hâlini altı soruyla puanlayabilirsin. Birkaç dakika sürer; bu sayılar ölçüm değil, kendi algını görmen içindir.</p>
+      <div class="bacts"><button class="b-cta" id="formOpen" type="button">Formu doldur</button><button class="b-back" id="bdavetGo" type="button">Yola devam et</button></div>
+    </div>
+  </div>
+
+  <!-- ALCHEMY – İçsel Denge Analizi (öz değerlendirme). Hiçbir yere gönderilmez; yalnız bu ekranda hesaplanır. -->
+  <div class="bform" id="bform" role="dialog" aria-modal="true" aria-labelledby="bformTitle" hidden>
+    <form class="fcard" id="fcard">
+      <button class="fx" type="button" id="formClose" aria-label="Kapat">×</button>
+      <p class="num">ALCHEMY · Başlangıç analizi</p>
+      <h3 id="bformTitle">İçsel Denge <em>Analizi</em></h3>
+      <p class="fsub">Örnek öz değerlendirme formu · Tanı veya klinik test değildir.</p>
+        <label class="fq"><span class="fq-h"><b>1</b> Bedensel rahatlık<output>5</output></span><span class="fq-q">Vücudunu ne kadar rahat hissediyorsun?</span>
+          <input type="range" min="1" max="10" step="1" value="5"><span class="fq-s"><i>Çok düşük</i><i>Çok yüksek</i></span></label>
+        <label class="fq"><span class="fq-h"><b>2</b> Zihinsel sakinlik<output>5</output></span><span class="fq-q">Zihnindeki düşünce yoğunluğu ne düzeyde?</span>
+          <input type="range" min="1" max="10" step="1" value="5"><span class="fq-s"><i>Çok düşük</i><i>Çok yüksek</i></span></label>
+        <label class="fq"><span class="fq-h"><b>3</b> Duygusal denge<output>5</output></span><span class="fq-q">Duygularını ne kadar dengede hissediyorsun?</span>
+          <input type="range" min="1" max="10" step="1" value="5"><span class="fq-s"><i>Çok düşük</i><i>Çok yüksek</i></span></label>
+        <label class="fq"><span class="fq-h"><b>4</b> Enerji ve canlılık<output>5</output></span><span class="fq-q">Günlük yaşam için ne kadar canlı hissediyorsun?</span>
+          <input type="range" min="1" max="10" step="1" value="5"><span class="fq-s"><i>Çok düşük</i><i>Çok yüksek</i></span></label>
+        <label class="fq"><span class="fq-h"><b>5</b> Odaklanma<output>5</output></span><span class="fq-q">Dikkatini ne kadar kolay toplayabiliyorsun?</span>
+          <input type="range" min="1" max="10" step="1" value="5"><span class="fq-s"><i>Çok düşük</i><i>Çok yüksek</i></span></label>
+        <label class="fq"><span class="fq-h"><b>6</b> İçsel huzur<output>5</output></span><span class="fq-q">Kendinle ve bulunduğun anla ne kadar barışıksın?</span>
+          <input type="range" min="1" max="10" step="1" value="5"><span class="fq-s"><i>Çok düşük</i><i>Çok yüksek</i></span></label>
+        <label class="fq fq-t"><span class="fq-h">Kendi ifade ettiğin ihtiyaç</span>
+          <textarea rows="3" placeholder="Şu anda değiştirmek, anlamak ve desteklemek istediğim konu…"></textarea></label>
+      <div class="favg"><span>Öz değerlendirme ortalaması</span><strong id="favg">5,0 <small>/ 10</small></strong></div>
+      <p class="fsub">Bu sayı sağlık durumu veya enerji seviyesi ölçümü değildir; kendi algını izlemek içindir. Yanıtların hiçbir yere gönderilmez.</p>
+      <div class="bacts"><button class="b-cta" type="submit">Tamam, yola devam et</button></div>
+    </form>
+  </div>
+
+  <main id="story">
+    <section class="panel intro" data-from="0" data-to=".07">
+      <p class="eyebrow">Biyoenerji ve NLP Rehberlik · ALCHEMY Bioenerji</p>
+      <h1>Dönüşüm, özüne <em>yeniden kavuşmaktır.</em></h1>
+      <p>Ruh · Beden · Zihin · Bütünlük. Bu yolculuk dışarıda bir şey aramadan önce, insanın kendi özünü hatırlamasıyla başlar.</p>
+      <p class="hint">Kaydır</p>
+    </section>
+
+    <section class="panel stage" data-from=".08" data-to=".2">
+      <p class="num"><b>01</b> Ham madde · Farkındalık</p>
+      <h2>Nerede olduğunu <em>gör.</em></h2>
+      <p>Kişinin mevcut durumunu tanıma. Duygusal durum, bedensel gerginlikler, zihinsel yoğunluk ve stres kaynakları, kişisel beklentiler fark edilir.</p>
+    </section>
+
+    <section class="panel stage" data-from=".22" data-to=".33">
+      <p class="num"><b>02</b> Arınma yolu · Serbestleşme</p>
+      <h2>Rahatlamaya <em>alan aç.</em></h2>
+      <p>Seni zorlayan duygu ve düşünce örüntülerini tanı. Nefes farkındalığı ve gevşeme ile otomatik tepkiler fark edilir.</p>
+    </section>
+
+    <section class="panel stage" data-from=".35" data-to=".46">
+      <p class="num"><b>03</b> Arınma yolu · Arınma</p>
+      <h2>Yükünü <em>hafiflet.</em></h2>
+      <p>Zihinsel ve duygusal yükler ele alınır. Meditasyon, dikkat ve odak çalışmaları, affetme ve kabullenme, kişisel sınırların belirlenmesi. Amaç: geçmiş deneyimlerle daha sağlıklı bir ilişki kurmak.</p>
+    </section>
+
+    <section class="panel stage" data-from=".48" data-to=".59">
+      <p class="num"><b>04</b> Dönüşüm · Uyumlama</p>
+      <h2>İçindeki <em>ahengi bul.</em></h2>
+      <p>Beden, duygu ve düşünce arasındaki uyum desteklenir. Nefes ve gevşeme, beden farkındalığı, rehberli imgeleme ve sana uygun dinlenme rutinleri. Amaç: içsel denge ve sakinlik.</p>
+    </section>
+
+    <section class="panel stage" data-from=".61" data-to=".72">
+      <p class="num"><b>05</b> Dönüşüm · Enerji Dengesi</p>
+      <h2>Sessizlikte <em>dinlen.</em></h2>
+      <p>ALCHEMY'nin bioenerji uygulama bölümü. Rahat bir pozisyonda, tercihine göre temaslı veya temassız gevşeme; beden farkındalığı, sessizlik ve odaklanma. Amaç: derin dinlenme ve öz farkındalık.</p>
+      <p class="fine">Buradaki enerji dili yöntemin spiritüel anlatımıdır; ölçülmüş biyolojik enerji aktarımı iddiası değildir.</p>
+      <p class="hint hand">Elini figürün üzerinde gezdir</p>
+    </section>
+
+    <section class="panel stage" data-from=".74" data-to=".85">
+      <p class="num"><b>06</b> Dönüşüm · Yenilenme</p>
+      <h2>Kendinle yeni bir <em>ilişki kur.</em></h2>
+      <p>Yeni düşünce ve davranış biçimleri oluşturulur. Olumlu iç konuşma, yeni niyetler, günlük alışkanlıkların düzenlenmesi ve kişisel kaynakların güçlendirilmesi.</p>
+    </section>
+
+    <section class="panel stage" data-from=".87" data-to="1.01">
+      <p class="num"><b>07</b> Yeni denge · Bütünleşme</p>
+      <h2>Dengeni <em>hayatına taşı.</em></h2>
+      <p>Çalışma günlük hayata aktarılır: kişisel denge planı, günlük uygulama önerileri, öz değerlendirme ve takip. Amaç: kazanılan farkındalığı sürdürülebilir kılmak.</p>
+      <div class="acts">
+        <button class="b-cta" id="formAgain" type="button">Formu yeniden doldur</button>
+        <a class="b-back" href="index.html#kapi">Kapıya dön</a>
+      </div>
+      <p class="fine">Başta doldurduğun formu şimdi yeniden doldurursan, kendi algında bir değişiklik olup olmadığını görebilirsin.</p>
+    </section>
+  </main>
+  <div class="track" id="track" aria-hidden="true"></div>
+
+  <!-- Yolun sonu: numeroloji yolundaki gibi durak anlatımı; içerik ALCHEMY Bioenerji belgesinden -->
+  <section class="road" id="yol">
+    <div class="road-rail" aria-hidden="true"></div>
+    <article class="rstop nstop" id="durak2">
+      <div class="emblem" aria-hidden="true">
+        <svg viewBox="-2.4 -2.4 4.8 4.8"><g class="dots"><path d="M-1.45 .67A1.5 1.5 0 0 0 1.45 .67"/><path d="M0 .15C.75-.35.6-1.25 0-1.9C-.6-1.25-.75-.35 0 .15Z"/><path d="M0-.25C.25-.55.22-.95 0-1.2C-.22-.95-.25-.55 0-.25Z"/></g></svg>
+      </div>
+      <header class="rstop-head reveal">
+        <p class="eyebrow">II. Durak · Dönüşüm <span class="stop-tag">Yakında</span></p>
+        <h2>Biyoenerji ve <em>NLP Rehberlik</em></h2>
+        <p>İnsanı özünden uzaklaştıran kalıpları fark etmek, içsel dengesini desteklemek ve kendi bütünlüğüyle yeniden bağ kurmasına rehberlik etmek.</p>
+      </header>
+      <div class="nsteps">
+        <section class="nstep reveal">
+          <p class="pnum">01 · Nedir</p>
+          <h3>Ruh, beden, zihin, bütünlük</h3>
+          <p>ALCHEMY Bioenerji, insanı yalnızca fiziksel bedenden ibaret görmez; beden, zihin, duygu ve kişinin manevi anlam dünyasını bir bütün olarak ele alır. Kendini gözlemlemene, stres kaynaklarını fark etmene ve daha dengeli bir yaşam kurmana eşlik eder.</p>
+          <ul class="chips"><li>Öz</li><li>Arınma</li><li>Dönüşüm</li><li>Ahenk</li><li>Bütünlük</li></ul>
+        </section>
+        <section class="nstep reveal">
+          <p class="pnum">02 · Nasıl ilerler</p>
+          <h3>60 dakikalık bir seans</h3>
+          <ol class="pflow">
+            <li><b>Ön görüşme ve farkındalık.</b> İhtiyaçların ve mevcut durumun belirlenir.</li>
+            <li><b>Nefes ve gevşeme.</b> Bedensel rahatlama ve odaklanma.</li>
+            <li><b>Duygusal farkındalık.</b> Düşünce ve duygu örüntüleri gözlemlenir.</li>
+            <li><b>Bioenerji uygulaması.</b> Tercihine göre temaslı veya temassız rahatlama ve meditasyon.</li>
+            <li><b>Bütünleşme ve kapanış.</b> Deneyim değerlendirilir, yeni niyetler, ev uygulaması ve takip planı.</li>
+          </ol>
+        </section>
+        <section class="nstep reveal">
+          <p class="pnum">03 · Kimler için</p>
+          <h3>Dengesini yeniden kurmak isteyenler için</h3>
+          <p>Stres kaynaklarını fark etmek, bedensel rahatlama geliştirmek ve kendisiyle daha yapıcı bir ilişki kurmak isteyen, 18 yaş ve üzeri herkes için. Seansın başında ve sonunda İçsel Denge Analizi formu doldurulur; böylece kendi algında bir değişiklik olup olmadığını görebilirsin.</p>
+        </section>
+        <section class="nstep reveal">
+          <p class="pnum">04 · Sınırlar</p>
+          <h3>Baştan açıkça</h3>
+          <ul class="plimits">
+            <li>Tamamlayıcı bir iyi oluş yaklaşımıdır; tıbbi veya psikolojik tanı ve tedavinin yerine geçmez.</li>
+            <li>Buradaki enerji dili yöntemin spiritüel anlatımıdır; ölçülmüş biyolojik enerji aktarımı iddiası değildir.</li>
+            <li>Açık rızan olmadan fiziksel temas yapılmaz.</li>
+            <li>İlaç bırakma veya tıbbi tedaviyi kesme önerilmez.</li>
+            <li>Yoğun bir sıkıntı ortaya çıkarsa çalışma durdurulur ve uygun bir uzmana yönlendirilirsin.</li>
+            <li>Kesin sonuç vaadi yoktur.</li>
+          </ul>
+        </section>
+      </div>
+      <div class="nend reveal">
+        <button class="n-cta" type="button" disabled>Ön görüşme iste <span>Yakında</span></button>
+        <a class="n-back" href="index.html#kapi">Kapıya dön</a>
+      </div>
+    </article>
+  </section>
+
+  <p class="note">Deneme · Bu çalışma tıbbi veya psikolojik tanı ve tedavinin yerine geçmez. Kesin sonuç vaadi yoktur.</p>
+
+  <script type="module" src="biyo.js"></script>
+</body>
+</html>

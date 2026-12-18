@@ -529,6 +529,39 @@ const HANE_SYMBOLS = (() => {
   return s.map((pts) => scale(pts, 0.64));
 })();
 
+/* ---------- Üç yolun sembolleri (menüdekiyle aynı): numeroloji, biyoenerji, bilinçaltı. Kapı kanatlarında.
+   Menüdeki SVG çizimlerinin noktaları; SVG'de y aşağı, burada yukarı olduğu için y ters çevrilir. ---------- */
+const YOL_SYMBOLS = (() => {
+  const { V, seg, arc, curve, scale } = SYM;
+  const T = Math.PI * 2;
+  const cubic = (out, x0, y0, x1, y1, x2, y2, x3, y3, n = 18) => curve(out, (u) => {
+    const v = 1 - u;
+    return [v * v * v * x0 + 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u * x3, -(v * v * v * y0 + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y3)];
+  }, n);
+  const quad = (out, x0, y0, x1, y1, x2, y2, n = 14) => curve(out, (u) => {
+    const v = 1 - u;
+    return [v * v * x0 + 2 * v * u * x1 + u * u * x2, -(v * v * y0 + 2 * v * u * y1 + u * u * y2)];
+  }, n);
+  // Numeroloji: ortada öz, çevresinde on nokta
+  const num = arc([], 0, 0, 0.45, 0, T, 16);
+  for (let i = 0; i < 10; i++) { const a = Math.PI / 2 - i * T / 10; arc(num, Math.cos(a) * 1.6, Math.sin(a) * 1.6, 0.22, 0, T, 8); }
+  // Biyoenerji: avuç gibi kâse ve içinde iki katlı alev
+  const biyo = arc([], 0, -0.286, 1.5, Math.PI + 0.2585, T - 0.2585, 22);
+  for (const m of [1, -1]) {
+    cubic(biyo, 0, 0.15, 0.75 * m, -0.35, 0.6 * m, -1.25, 0, -1.9);
+    cubic(biyo, 0, -0.25, 0.25 * m, -0.55, 0.22 * m, -0.95, 0, -1.2, 10);
+  }
+  // Bilinçaltı: ufuk çizgisinin üstünde dallanan ağaç, altında kökler (görünmeyen yarı)
+  const bil = seg([], -1.9, 0, 1.9, 0);
+  seg(bil, 0, -0.05, 0, 1.25);
+  arc(bil, 0, 0.95, 0.95, 0, Math.PI, 18);
+  seg(bil, 0, 0.55, 0.55, 1.05); seg(bil, 0.08, 0.95, 0.4, 1.45); seg(bil, 0, 0.55, -0.55, 1.05); seg(bil, -0.08, 0.95, -0.4, 1.45);
+  for (const m of [1, -1]) { quad(bil, 0, 0.05, 0.45 * m, 0.55, 0.45 * m, 1.7); quad(bil, 0, 0.05, 0.8 * m, 0.35, 1.35 * m, 1.3); }
+  seg(bil, 0, -0.05, 0, -1.55);
+  return [num, biyo, bil].map((pts) => scale(pts, 0.32));
+})();
+const YOL_COLORS = ['#e8bd6e', '#3fc9f5', '#b06bff'];
+
 /* ---------- Kapı: sivri kemer, altın çerçeve, iki kanat, tepesinde yıldız ---------- */
 const door = (() => {
   const W = 3.0, H0 = 6, AH = 3.8;         // iç açıklık: yarı genişlik, düz kısım yüksekliği, kemer yüksekliği
@@ -684,12 +717,12 @@ const door = (() => {
       crown.position.set(-side * 1.48, 7.0, 0.04);
       crown.rotation.z = Math.PI / 8;
       pivot.add(crown);
-      // Tokmağın altında on sembol: içerideki on adımın kendi işareti ve rengi. Soldan sağa, yukarıdan aşağı 01–10
-      const steps = side < 0 ? [[0, 0.78, 2.72], [1, 2.2, 2.72], [4, 1.49, 1.8], [6, 0.78, 0.88], [7, 2.2, 0.88]]
-        : [[2, 2.2, 2.72], [3, 0.78, 2.72], [5, 1.49, 1.8], [8, 2.2, 0.88], [9, 0.78, 0.88]];
+      // Tokmağın altında üç yolun sembolü (menüdekiyle aynı): üstte numeroloji ve biyoenerji, altta bilinçaltı.
+      // İki kanat birbirinin aynası.
+      const steps = [[0, 2.2, 2.45], [1, 0.78, 2.45], [2, 1.49, 1.15]];
       for (const [k, sx, sy] of steps) {
-        const c = new THREE.Color(COLORS[k]), soft = c.clone().lerp(new THREE.Color('#ffffff'), 0.3);
-        const s = segmentParticles(HANE_SYMBOLS[k].map((p) => new THREE.Vector3(-p.x, p.y, 0).multiplyScalar(0.4)), c, N(210, 120), signMat, 0.006, [c, c, soft]);   // içerideki kapılarda göründüğü yönle aynı
+        const c = new THREE.Color(YOL_COLORS[k]), soft = c.clone().lerp(new THREE.Color('#ffffff'), 0.3);
+        const s = segmentParticles(YOL_SYMBOLS[k].map((p) => new THREE.Vector3(p.x, p.y, 0)), c, N(260, 150), signMat, 0.006, [c, c, soft]);
         s.position.set(-side * sx, sy, 0.05);
         pivot.add(s);
       }
@@ -1234,6 +1267,7 @@ function stepFlight(dt) {
   if (!f.landed && f.t >= f.total - 800) { f.landed = true; landText(f.el); }
   if (f.t >= f.total) {
     flight = null;
+    if (f.onDone) { f.onDone(); return; }
     if (lenis && !gateLock) lenis.start();
     f.el.tabIndex = -1;
     f.el.focus({ preventScroll: true });
@@ -1257,7 +1291,7 @@ function landText(el) {
     for (const x of items) x.classList.add('in');
   });
 }
-for (const link of $$('.top a[href^="#"], .foot-back, a.n-back')) {
+for (const link of $$('.top a[href^="#"], .mmenu a[href^="#"], .foot-back, a.n-back')) {
   link.addEventListener('click', (e) => {
     const el = document.getElementById(link.hash.slice(1));
     // Hareket azaltma açıksa, 3D yoksa ya da yeni sekmede açılıyorsa olağan bağlantı gibi çalışır
@@ -1276,8 +1310,10 @@ for (const link of $$('.top a[href^="#"], .foot-back, a.n-back')) {
    Girişteki üç düğmeden biri seçilince kamera kapıya uçar, kanatlar açılır. Numeroloji yolunda akış sürer;
    akışı henüz hazır olmayan yolda sayfa eşikte durur, "hazırlanıyor" notu belirir. "Kapıya dön" girişe geri götürür. */
 const yolWait = $('#yolWait');
+// Kendi sayfası hazır olan yollar: kapı açılınca o sayfaya geçilir
+const YOL_PAGE = { bioenerji: 'biyo-prototip.html' };
 function chooseYol(yol, name = '') {
-  const waiting = !!yol && yol !== 'numeroloji';
+  const waiting = !!yol && yol !== 'numeroloji' && !YOL_PAGE[yol];
   gateLock = !yol || waiting;
   root.classList.toggle('gate-lock', gateLock);
   root.classList.toggle('yol-bekle', waiting);
@@ -1292,13 +1328,26 @@ for (const b of $$('[data-yol]')) {
     e.preventDefault(); e.stopPropagation();
     closeDrop();
     davetClose();
-    chooseYol(b.dataset.yol, b.textContent.trim());
-    if (calm || !renderer) { scrollTo(0, landY(openSec)); return; }
+    const yol = b.dataset.yol, page = YOL_PAGE[yol];
+    chooseYol(yol, b.textContent.trim());
+    if (page) { root.classList.add('gate-lock'); gateLock = true; }
+    if (calm || !renderer) { if (page) location.href = page; else scrollTo(0, landY(openSec)); return; }
+    const done = page ? () => goPage(page) : null;
     // Kapıdaki anahtarlardan seçildiyse: anahtar kapıya uçar, kilitte döner, kapı hızlıca açılır
-    if (b.classList.contains('key')) keyToDoor(b, () => { flyTo(openSec, false); if (flight) flight.speed = 1.6; });
-    else flyTo(openSec, false);
+    if (b.classList.contains('key')) keyToDoor(b, () => { flyTo(openSec, false); if (flight) { flight.speed = 1.6; flight.onDone = done; } });
+    else { flyTo(openSec, false); if (flight) flight.onDone = done; }
   });
 }
+// Kapıdan geçiş: ekran kapının altın ışığıyla dolar, ardından yolun sayfası açılır (o sayfa aynı ışıkla başlar)
+function goPage(page) {
+  const v = document.createElement('div');
+  v.className = 'yol-gec';
+  document.body.appendChild(v);
+  requestAnimationFrame(() => v.classList.add('on'));
+  setTimeout(() => { location.href = page; }, 900);
+}
+// Geri gelindiğinde (tarayıcı önbelleğinden) altın perde kalmasın
+addEventListener('pageshow', () => { for (const v of $$('.yol-gec')) v.remove(); });
 /* ---------- Numeroloji yolunda üç davet ----------
    3., 6. ve 10. adımdan sonra kaydırma bir an durur, analize davet eden kısa bir not çıkar.
    "Analizime başla" analiz formuna götürür; "Yola devam et" kaydırmayı açar. Her davet bir kez çıkar.
@@ -1332,6 +1381,38 @@ function davetClose() {
 }
 $('#davetGo').addEventListener('click', davetClose);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && davetOpen) davetClose(); });
+
+/* ---------- Telefon menüsü ----------
+   Sağ üstteki düğme tam ekran bir katman açar; açıkken sayfa kaymaz. Yolculuk ve Analiz altında üç yol açılır.
+   Bir seçenek seçilince katman kapanır, masaüstündeki gibi uçuş başlar. */
+const mmenu = $('#mmenu'), menuBtn = $('#menuBtn');
+let menuOpen = false;
+function setMenu(open) {
+  if (open === menuOpen) return;
+  menuOpen = open;
+  root.classList.toggle('mmenu-open', open);
+  mmenu.setAttribute('aria-hidden', String(!open));
+  menuBtn.setAttribute('aria-expanded', String(open));
+  menuBtn.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
+  if (open) { if (lenis) lenis.stop(); }
+  else {
+    for (const t of $$('.mm-toggle')) { t.setAttribute('aria-expanded', 'false'); t.parentElement.classList.remove('open'); }
+    if (lenis && !gateLock && !flight && !davetOpen && !openPath) lenis.start();
+  }
+}
+menuBtn.addEventListener('click', () => setMenu(!menuOpen));
+for (const t of $$('.mm-toggle')) {
+  t.addEventListener('click', () => {
+    const open = !t.parentElement.classList.contains('open');
+    t.parentElement.classList.toggle('open', open);
+    t.setAttribute('aria-expanded', String(open));
+  });
+}
+// Seçilen bağlantı ya da yol: katman kapanır, ardından bağlantı kendi işini yapar (uçuş başlar)
+mmenu.addEventListener('click', (e) => { if (e.target.closest('a, [data-yol]')) setMenu(false); }, true);   // yakalama evresinde: bağlantı olayı durdursa da kapanır
+mmenu.addEventListener('click', (e) => { if (e.target === mmenu) setMenu(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) setMenu(false); });
+addEventListener('resize', () => { if (menuOpen && innerWidth > 860) setMenu(false); });
 
 // Anahtar kapıya: seçilen anahtarın bir kopyası ekranda kapının ortasına (kilide) süzülür, kendi ekseninde
 // döner ve ışıyarak söner. Kilide vardığı an kapı açılmaya başlar (onArrive). Telefonda sap gizli: yuvarlak sembol uçar.
@@ -1412,7 +1493,7 @@ for (const type of ['wheel', 'touchmove']) {
 for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
   addEventListener(type, (e) => {
     if (!flight || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
-    if (e.target.closest && e.target.closest('.top a, .top button')) return;   // uçarken menüden başka hedef seçilebilir
+    if (e.target.closest && e.target.closest('.top a, .top button, .mmenu')) return;   // uçarken menüden başka hedef seçilebilir
     if (type !== 'pointerdown') { e.preventDefault(); e.stopPropagation(); }
     if (flight.t > 900) { flight.speed = 3; root.classList.remove('long-flight'); }        // tıklamadan kalan kaydırma ivmesi uçuşu hızlandırmasın
   }, { capture: true, passive: false });

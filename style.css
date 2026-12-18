@@ -706,3 +706,53 @@ main section:focus{outline:none}
 @media (max-width:860px){
   .keys{padding:14px 10px 12px;border-radius:20px;background:#05060cc7;border:1px solid #d9ae6224;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 }
+
+/* ---------- Telefon menüsü: sağ üstte düğme, tam ekran buzlu katman ---------- */
+.menu-btn{display:none;position:relative;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid #d9ae6266;background:#06070dcc;cursor:pointer;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 18px -8px #e8a94a}
+.menu-btn i{position:absolute;left:12px;right:12px;height:1.3px;border-radius:2px;background:var(--gold);transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s}
+.menu-btn i:nth-child(1){top:14px}
+.menu-btn i:nth-child(2){top:20.3px;left:16px}
+.menu-btn i:nth-child(3){top:26.6px}
+.mmenu-open .menu-btn i:nth-child(1){transform:translateY(6.3px) rotate(45deg)}
+.mmenu-open .menu-btn i:nth-child(2){opacity:0}
+.mmenu-open .menu-btn i:nth-child(3){transform:translateY(-6.3px) rotate(-45deg)}
+.mmenu{position:fixed;inset:0;z-index:19;display:flex;align-items:center;justify-content:center;padding:90px 28px 40px;
+  background:radial-gradient(120% 80% at 50% 30%,#0b0e1ce6,#03040af2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s}
+.mmenu-open .mmenu{opacity:1;visibility:visible;transition-delay:0s}
+.mmenu-open .hud{opacity:0}
+.mmenu-list{width:min(380px,100%);max-height:100%;overflow-y:auto;display:grid;gap:4px}
+.mm-item{display:flex;align-items:center;gap:16px;width:100%;padding:16px 6px;border:0;border-bottom:1px solid #d9ae621f;background:none;cursor:pointer;
+  color:var(--fg);font:300 30px/1.1 var(--serif);letter-spacing:.01em;text-align:left;
+  opacity:0;transform:translateY(14px);transition:opacity .5s,transform .6s cubic-bezier(.2,.7,.2,1)}
+.mmenu-open .mm-item{opacity:1;transform:none}
+.mm-group:nth-child(2) .mm-item{transition-delay:.05s}
+.mm-group:nth-child(3) .mm-item{transition-delay:.1s}
+.mmenu-list > a:nth-child(4){transition-delay:.15s}
+.mmenu-list > a:nth-child(5){transition-delay:.2s}
+.mm-item svg{width:24px;height:24px;flex:none;overflow:visible;fill:none;stroke:var(--gold);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #e8a94a66)}
+.mm-item svg .f{fill:var(--gold);stroke:none}
+.mm-item svg .k{fill:#0a0c16}
+.mm-item svg .d{stroke-dasharray:.1 2.4}
+.mm-item .caret{margin-left:auto;width:8px;height:8px}
+.mm-group.open .caret{transform:translateY(2px) rotate(-135deg)}
+.mm-sub{list-style:none;display:grid;gap:2px;overflow:hidden;max-height:0;transition:max-height .5s cubic-bezier(.2,.7,.2,1)}
+.mm-group.open .mm-sub{max-height:240px}
+.mm-sub li:first-child{margin-top:8px}
+.mm-sub li:last-child{margin-bottom:10px}
+.mm-sub a,.mm-sub button{--c:#ffe3a6;--g:#e8a94a;display:flex;align-items:center;gap:12px;width:100%;padding:12px 6px 12px 40px;border:0;border-radius:12px;background:none;
+  color:var(--fg);font:500 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;text-align:left;cursor:pointer}
+.mm-sub .ii{--c:#bdf0ff;--g:#3fc9f5}
+.mm-sub .iv{--c:#e6d2ff;--g:#b06bff}
+.mm-sub i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c);box-shadow:0 0 8px var(--g)}
+.mm-sub button:disabled{cursor:default;color:#cdbf9f99}
+.mm-sub button:disabled i{opacity:.35}
+.mm-sub button span{margin-left:auto;padding:2px 8px;border-radius:99px;border:1px solid #d9ae6255;font-size:9px;letter-spacing:.18em;color:#cdbf9f}
+[data-yol=numeroloji] .mm-sub [data-yol=numeroloji],[data-yol=bioenerji] .mm-sub [data-yol=bioenerji],[data-yol=bilincalti] .mm-sub [data-yol=bilincalti]{color:var(--c)}
+@media (max-width:860px){.menu-btn{display:block}}
+
+/* Kapıdan yolun sayfasına geçiş: altın ışık perdesi (biyoenerji sayfasının açılışıyla aynı) */
+.yol-gec{position:fixed;inset:0;z-index:200;pointer-events:none;opacity:0;transition:opacity .85s ease-in;
+  background:radial-gradient(70% 60% at 50% 50%,#fff3d8,#e8bd6e 40%,#6a4a18 75%,#020a0d)}
+.yol-gec.on{opacity:1}

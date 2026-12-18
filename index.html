@@ -87,7 +87,33 @@
       <a href="grup.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="12" r="1.5"/><circle cx="12" cy="4.4" r="1.6"/><circle cx="18.6" cy="8.2" r="1.6"/><circle cx="18.6" cy="15.8" r="1.6"/><circle cx="12" cy="19.6" r="1.6"/><circle cx="5.4" cy="15.8" r="1.6"/><circle cx="5.4" cy="8.2" r="1.6"/></svg><span data-roll="Grup">Grup</span></a>
       <a href="egitim.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C9.6 4.8 6.4 4.4 3 5V18.5C6.4 17.9 9.6 18.3 12 20 14.4 18.3 17.6 17.9 21 18.5V5C17.6 4.4 14.4 4.8 12 6.5Z"/><path d="M12 6.5V20"/><circle class="f" cx="12" cy="3.2" r=".9"/></svg><span data-roll="Eğitim">Eğitim</span></a>
     </nav>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mmenu" aria-label="Menüyü aç"><i></i><i></i><i></i></button>
   </header>
+  <!-- Telefon menüsü: sağ üstteki düğmeyle açılan tam ekran katman (main.js "Telefon menüsü") -->
+  <div class="mmenu" id="mmenu" role="dialog" aria-modal="true" aria-label="Menü" aria-hidden="true">
+    <nav class="mmenu-list">
+      <a class="mm-item" href="#kapi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10.5C5 6.5 8 4 12 2.5 16 4 19 6.5 19 10.5V21Z"/><path d="M12 2.5V21"/><circle class="f" cx="10" cy="13.5" r=".9"/><circle class="f" cx="14" cy="13.5" r=".9"/></svg><span>Kapı</span></a>
+      <div class="mm-group">
+        <button type="button" class="mm-item mm-toggle" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C13.2 11 14.8 12.2 14.4 14 13.9 16.4 10.8 17 8.9 15.3 6.4 13 7.2 8.8 10.4 7.2 14.6 5.2 19.4 8 19.8 12.8 20 15.8 18.6 18.6 16.2 20.4"/><circle class="f" cx="12" cy="12" r="1.2"/><circle class="f" cx="4.6" cy="6" r=".9"/></svg><span>Yolculuk</span><b class="caret" aria-hidden="true"></b></button>
+        <ul class="mm-sub">
+          <li><button type="button" class="i" data-yol="numeroloji"><i aria-hidden="true"></i>Numeroloji</button></li>
+          <li><button type="button" class="ii" data-yol="bioenerji"><i aria-hidden="true"></i>Biyoenerji ve NLP Rehberlik</button></li>
+          <li><button type="button" class="iv" data-yol="bilincalti"><i aria-hidden="true"></i>Bilinçaltı</button></li>
+        </ul>
+      </div>
+      <div class="mm-group">
+        <button type="button" class="mm-item mm-toggle" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M12 3V21"/><circle class="k" cx="12" cy="3.6" r="1.9"/><circle class="k" cx="12" cy="9.2" r="1.9"/><circle class="k" cx="12" cy="14.8" r="1.9"/><circle class="f" cx="12" cy="20.4" r="1.9"/></svg><span>Analiz</span><b class="caret" aria-hidden="true"></b></button>
+        <ul class="mm-sub">
+          <li><a class="i" href="#yol"><i aria-hidden="true"></i>Numeroloji</a></li>
+          <li><button type="button" class="ii" disabled><i aria-hidden="true"></i>Biyoenerji ve NLP Rehberlik<span>Yakında</span></button></li>
+          <li><button type="button" class="iv" disabled><i aria-hidden="true"></i>Bilinçaltı<span>Yakında</span></button></li>
+        </ul>
+      </div>
+      <a class="mm-item" href="grup.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="12" r="1.5"/><circle cx="12" cy="4.4" r="1.6"/><circle cx="18.6" cy="8.2" r="1.6"/><circle cx="18.6" cy="15.8" r="1.6"/><circle cx="12" cy="19.6" r="1.6"/><circle cx="5.4" cy="15.8" r="1.6"/><circle cx="5.4" cy="8.2" r="1.6"/></svg><span>Grup</span></a>
+      <a class="mm-item" href="egitim.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C9.6 4.8 6.4 4.4 3 5V18.5C6.4 17.9 9.6 18.3 12 20 14.4 18.3 17.6 17.9 21 18.5V5C17.6 4.4 14.4 4.8 12 6.5Z"/><path d="M12 6.5V20"/><circle class="f" cx="12" cy="3.2" r=".9"/></svg><span>Eğitim</span></a>
+    </nav>
+  </div>
+
 
   <!-- Alt bilgi şeridi: yolculukta nerede olduğun -->
   <div class="hud" id="hud" aria-hidden="true">
