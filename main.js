@@ -10,6 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { isikPerde, kemerZaman, KAPI_C } from './isik-perde.js';
+import { createBiyoWorld } from './biyo-world.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -138,6 +139,7 @@ addEventListener('pointermove', (e) => {
   tx = e.clientX; ty = e.clientY;
   mx = (e.clientX / innerWidth) * 2 - 1;
   my = (e.clientY / innerHeight) * 2 - 1;
+  activeWorld?.world.setPointer(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5, e.clientX, e.clientY);
 }, { passive: true });
 if (fine && !calm) {
   root.classList.add('has-cursor');
@@ -665,15 +667,17 @@ const door = (() => {
   // Arkadan sızan ışık
   // Kapının içindeki ışık: ortası beyaz-altın, kenarlara doğru kehribar; düz beyaz bir yüzey değil
   const lightMat = new THREE.ShaderMaterial({
-    uniforms: { uOpen: { value: 0 }, uTime: { value: 0 }, uFade: { value: 1 }, uC: { value: new THREE.Vector2(0, (H0 + AH) / 2) } },
+    uniforms: { uOpen: { value: 0 }, uTime: { value: 0 }, uFade: { value: 1 }, uTint: { value: 0 }, uC: { value: new THREE.Vector2(0, (H0 + AH) / 2) } },
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-      uniform float uOpen, uTime, uFade; uniform vec2 uC; varying vec2 vP;
+      uniform float uOpen, uTime, uFade, uTint; uniform vec2 uC; varying vec2 vP;
       void main(){
         vec2 d = (vP - uC) / vec2(3.0, 5.0);
         float r = length(d);
         float core = exp(-r * r * 4.0);
-        vec3 col = mix(vec3(1.0, 0.52, 0.16), vec3(1.0, 0.94, 0.8), core);
+        vec3 amber = mix(vec3(1.0, 0.52, 0.16), vec3(1.0, 0.94, 0.8), core);
+        vec3 aqua = mix(vec3(0.08, 0.58, 0.72), vec3(0.95, 0.96, 0.92), core);
+        vec3 col = mix(amber, aqua, uTint);
         float shimmer = 0.9 + 0.1 * sin(uTime * 1.6 + vP.y * 1.2);
         float a = (0.07 + uOpen * 0.55) * (0.25 + 0.75 * core) * shimmer * uFade;
         gl_FragColor = vec4(col * a, a);
@@ -683,6 +687,29 @@ const door = (() => {
   const lightPlane = new THREE.Mesh(new THREE.ShapeGeometry(arch(W - 0.02, H0, AH - 0.02), 40), lightMat);
   lightPlane.position.z = -0.32;
   g.add(lightPlane);
+
+  // Canlı 3D kapı portalı: seçilen dünyanın sahnesi kemer içine ekran koordinatlarıyla çizilir
+  // Kanatlar kapalıyken yarı saydam camın arkasından görünmez; yalnızca açılan aralıktan sızar
+  const portalMat = new THREE.ShaderMaterial({
+    uniforms: { uTex: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOpen: { value: 0 } },
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform sampler2D uTex; uniform vec2 uRes; uniform float uOpen; varying vec2 vP;
+      void main(){
+        float theta = min(uOpen * 1.85, 1.5707963);
+        float gapX = 3.25 * (1.0 - cos(theta));
+        float mask = smoothstep(gapX + 0.08, gapX - 0.14, abs(vP.x)) * smoothstep(0.02, 0.14, uOpen);
+        if (mask < 0.002) discard;
+        vec2 uv = gl_FragCoord.xy / uRes;
+        gl_FragColor = vec4(texture2D(uTex, uv).rgb, mask);
+      }`,
+    transparent: true, depthWrite: false, toneMapped: false,
+  });
+  const portalPlane = new THREE.Mesh(new THREE.ShapeGeometry(arch(W - 0.02, H0, AH - 0.02), 40), portalMat);
+  portalPlane.position.z = -0.33;
+  portalPlane.renderOrder = 0;
+  portalPlane.visible = false;
+  g.add(portalPlane);
 
   // İki kanat: menteşeleri dış kenarlarda
   const leafShape = (side) => {
@@ -788,7 +815,7 @@ const door = (() => {
 
   // Kapıdan dışarı vuran ışık huzmeleri
   const rayMat = new THREE.ShaderMaterial({
-    uniforms: { uOpen: { value: 0 }, uTime: { value: 0 } },
+    uniforms: { uOpen: { value: 0 }, uTime: { value: 0 }, uFade: { value: 1 }, uTint: { value: 0 } },
     // Kamera huzmelerin içinden geçerken levhaların kenarı ekranda keskin kesilmesin: kameraya yaklaşan ve
     // yandan (kenarından) görülen yerler yumuşakça söner
     vertexShader: `
@@ -802,15 +829,16 @@ const door = (() => {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-      uniform float uOpen, uTime; varying vec2 vUv; varying float vDepth, vFace;
+      uniform float uOpen, uTime, uFade, uTint; varying vec2 vUv; varying float vDepth, vFace;
       void main(){
         float along = pow(vUv.y, 1.6) * smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.92, 1.0, vUv.y) * 0.6);
         float across = pow(1.0 - abs(vUv.x - 0.5) * 2.0, 2.0);
         float flick = 0.8 + 0.2 * sin(uTime * 2.0 + vUv.y * 6.0);
         float near = smoothstep(1.5, 9.0, vDepth);
         float face = smoothstep(0.05, 0.45, vFace);
-        float a = along * across * uOpen * 0.16 * flick * near * face;
-        gl_FragColor = vec4(vec3(1.0, 0.82, 0.55) * a, a);
+        float a = along * across * uOpen * 0.16 * flick * near * face * uFade;
+        vec3 col = mix(vec3(1.0, 0.82, 0.55), vec3(0.55, 0.92, 0.96), uTint);
+        gl_FragColor = vec4(col * a, a);
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
@@ -840,7 +868,7 @@ const door = (() => {
   const baseY = -(H0 + AH) / 2 + 0.3;
   g.position.set(0, baseY, DOOR_Z);
   scene.add(g);
-  return { g, leaves, lightU: lightMat.uniforms, rayU: rayMat.uniforms, doorGlow, topStar, topGlow, warm, baseY };
+  return { g, leaves, lightU: lightMat.uniforms, rayU: rayMat.uniforms, portalPlane, portalMat, doorGlow, topStar, topGlow, warm, baseY };
 })();
 
 scene.add(new THREE.AmbientLight('#8a94c8', 0.6));
@@ -911,7 +939,16 @@ const journey = (() => {
 })();
 
 /* ---------- Görüntü işleme ---------- */
-let composer = null, bloom = null;
+let composer = null, bloom = null, renderPass = null, portalRT = null;
+const _drawSize = new THREE.Vector2();
+function syncPortalRT() {
+  if (!renderer || !portalRT) return;
+  renderer.getDrawingBufferSize(_drawSize);
+  const w = composer ? composer.renderTarget1.width : _drawSize.x;
+  const h = composer ? composer.renderTarget1.height : _drawSize.y;
+  if (portalRT.width !== w || portalRT.height !== h) portalRT.setSize(w, h);
+  door.portalMat.uniforms.uRes.value.set(w, h);
+}
 function setupRenderer() {
   if (!renderer) return;
   const dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 2);
@@ -931,7 +968,8 @@ function setupRenderer() {
       // Kenar yumuşatmalı hedef: parıltı efekti açıkken kenarlar tırtıklanmasın
       const target = new THREE.WebGLRenderTarget(W * dpr, H * dpr, { samples: 4, type: THREE.HalfFloatType });
       composer = new EffectComposer(renderer, target);
-      composer.addPass(new RenderPass(scene, camera));
+      renderPass = new RenderPass(scene, camera);
+      composer.addPass(renderPass);
       bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.95, 0.7, 0.12);
       // Üst üste binen ışıklar 1'i aşıp parıltıyı patlatmasın: 8 bitteki görünüm korunur, yalnızca geçişler pürüzsüzleşir
       composer.addPass(new ShaderPass({
@@ -957,6 +995,9 @@ function setupRenderer() {
     composer.setPixelRatio(dpr);
     composer.setSize(W, H);
   }
+  syncPortalRT();
+  if (typeof activeWorld !== 'undefined' && activeWorld) activeWorld.world.resize(W, H, dpr);
+  if (typeof portalTrans !== 'undefined' && portalTrans) portalTrans.world.resize(W, H, dpr);
 }
 
 /* ================= Kaydırma ↔ yolculuk ================= */
@@ -1078,7 +1119,7 @@ addEventListener('keydown', (e) => {
   const down = (e.code === 'Space' && !e.shiftKey) || e.code === 'PageDown';
   const up = (e.code === 'Space' && e.shiftKey) || e.code === 'PageUp';
   if (!down && !up) return;
-  if (openPath || gateLock || davetOpen) return;   // yan yol açıkken boşluk tuşu paneli kaydırır; girişte önce yol seçilir
+  if (openPath || gateLock || davetOpen || activeWorld || portalTrans) return;   // yan yol açıkken boşluk tuşu paneli kaydırır; girişte önce yol seçilir
   e.preventDefault();
   const vh = innerHeight;
   const from = keyTarget ?? scrollY;
@@ -1150,8 +1191,11 @@ for (const b of $$('.patika-close, .patika-back')) b.addEventListener('click', (
 veil.addEventListener('click', () => closePatika());
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && openPath) closePatika(); });
 addEventListener('popstate', () => {
-  if (openPath) closePatika(true);
-  else if (history.state && history.state.patika) openPatika(history.state.patika, $(`.rcard[data-path="${history.state.patika}"]`), false);
+  if (openPath) { closePatika(true); return; }
+  if (history.state && history.state.patika) { openPatika(history.state.patika, $(`.rcard[data-path="${history.state.patika}"]`), false); return; }
+  const y = new URLSearchParams(location.search).get('yol');
+  if (y && WORLD_FACTORY[y] && !activeWorld && !portalTrans) startPortalEnter(y, null, false);
+  else if (!y && activeWorld) exitActiveWorld(doorSec, null, true);
 });
 
 /* ================= Sinematik geçiş =================
@@ -1303,30 +1347,171 @@ for (const link of $$('.top a[href^="#"], .mmenu a[href^="#"], .foot-back, a.n-b
     const secim = el.id === 'giris' || el.id === 'kapi';   // giriş ve kapı: yol seçilecek yer
     if (!el || calm || !renderer || e.ctrlKey || e.metaKey || e.shiftKey) { if (el) chooseYol(secim ? null : 'numeroloji'); return; }
     e.preventDefault(); e.stopPropagation();      // Lenis'in hızlı kaydırması devreye girmesin
-    chooseYol(secim ? null : 'numeroloji');
     davetClose();
     closeDrop();
+    if (activeWorld) {
+      exitActiveWorld(el, el.id === 'yol' ? 'numeroloji' : null);
+      return;
+    }
+    if (portalTrans) return;
+    chooseYol(secim ? null : 'numeroloji');
     if (Math.abs(landY(el) - scrollY) < 8 && !flight) return;
     flyTo(el, !link.matches('.foot-back, .n-back') && el.id !== 'giris');
   });
 }
 
-/* ---------- Giriş: üç yol ----------
+/* ---------- Giriş: üç yol & 3D Kapı Portalı ----------
    Girişteki üç düğmeden biri seçilince kamera kapıya uçar, kanatlar açılır. Numeroloji yolunda akış sürer;
-   akışı henüz hazır olmayan yolda sayfa eşikte durur, "hazırlanıyor" notu belirir. "Kapıya dön" girişe geri götürür. */
+   Biyoenerji gibi kalıcı dünyalarda kapının ardında hedef sahne canlı olarak belirir ve kamera eşikten geçince
+   sayfa yenilenmeden o dünyaya girilir. */
 const yolWait = $('#yolWait');
-// Kendi sayfası hazır olan yollar: kapı açılınca o sayfaya geçilir
+const biyoMount = $('#biyoMount');
 const YOL_PAGE = { bioenerji: 'biyo-prototip.html' };
+const WORLD_FACTORY = {
+  bioenerji: () => createBiyoWorld({
+    small,
+    calm,
+    onReturnToDoor: () => exitActiveWorld(doorSec),
+    onScrollLock: (on) => {
+      if (!lenis) return;
+      if (on) lenis.stop(); else lenis.start();
+    },
+  }),
+};
+const worldCache = {};
+let activeWorld = null, portalTrans = null, exitBusy = false;
+const PORTAL_CROSS_U = doorU - 1.35 / PATH_LEN;
+const PORTAL_EXIT_U = doorU - 16 / PATH_LEN;
+
+function getWorld(yol) {
+  if (!portalRT && renderer) {
+    portalRT = new THREE.WebGLRenderTarget(2, 2, {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+    });
+    syncPortalRT();
+  }
+  if (!worldCache[yol]) worldCache[yol] = WORLD_FACTORY[yol]();
+  const w = worldCache[yol];
+  if (renderer) w.resize(innerWidth, canvas.clientHeight || innerHeight, Math.min(devicePixelRatio || 1, small ? 1.5 : 2));
+  return w;
+}
+
 function chooseYol(yol, name = '') {
-  const waiting = !!yol && yol !== 'numeroloji' && !YOL_PAGE[yol];
+  const waiting = !!yol && yol !== 'numeroloji' && !YOL_PAGE[yol] && !WORLD_FACTORY[yol];
   gateLock = !yol || waiting;
   root.classList.toggle('gate-lock', gateLock);
   root.classList.toggle('yol-bekle', waiting);
   if (yol) root.dataset.yol = yol; else delete root.dataset.yol;
   yolWait.setAttribute('aria-hidden', String(!waiting));
   if (waiting) $('#yolWaitName').textContent = name;
-  if (lenis && !gateLock && !flight) lenis.start();
+  if (lenis && !gateLock && !flight && !portalTrans) lenis.start();
 }
+
+function startPortalEnter(yol, fromKeyEl = null, pushHistory = true) {
+  if (activeWorld || portalTrans || exitBusy) return;
+  const world = getWorld(yol);
+  world.preload(biyoMount);
+  flight = null;
+  showNote(null);
+  if (lenis) lenis.stop();
+  chooseYol(yol);
+  gateLock = true;
+  root.classList.add('gate-lock', 'yol-gecis');
+  const beginFlight = () => {
+    const dU = Math.abs(PORTAL_CROSS_U - uNow);
+    const dur = fromKeyEl ? clamp(1550 + dU * 2400, 1550, 2400) : clamp(1750 + dU * 3200, 1850, 3200);
+    portalTrans = {
+      mode: 'enter',
+      yol,
+      world,
+      fromU: uNow,
+      toU: PORTAL_CROSS_U,
+      fromOrbit: orbitNow,
+      fromTail: tailNow,
+      t: 0,
+      dur,
+      pushHistory,
+    };
+    door.portalPlane.visible = true;
+    root.classList.add('flying');
+  };
+  if (fromKeyEl) keyToDoor(fromKeyEl, beginFlight);
+  else beginFlight();
+}
+
+function completePortalEnter(tr) {
+  activeWorld = { yol: tr.yol, world: tr.world };
+  portalTrans = null;
+  door.portalPlane.visible = false;
+  door.lightU.uTint.value = 0;
+  door.rayU.uTint.value = 0;
+  dust.material.uniforms.uAlpha.value = 1;
+  if (renderPass) { renderPass.scene = tr.world.scene; renderPass.camera = tr.world.camera; }
+  if (tr.yol === 'bioenerji') {
+    root.classList.add('in-biyo');
+    biyoMount.hidden = false;
+  }
+  root.classList.remove('flying', 'long-flight', 'yol-gecis', 'gate-lock');
+  gateLock = false;
+  scrollTo(0, 0);
+  if (lenis) {
+    lenis.resize();
+    lenis.scrollTo(0, { immediate: true, force: true });
+    lenis.start();
+  }
+  tr.world.enter(camera.fov);
+  requestAnimationFrame(() => root.classList.add('in-biyo-ui'));
+  if (tr.pushHistory) history.pushState({ yol: tr.yol }, '', `?yol=${tr.yol}`);
+}
+
+async function exitActiveWorld(targetEl = doorSec, nextYol = null, fromPop = false) {
+  if (!activeWorld || exitBusy) return;
+  exitBusy = true;
+  const cur = activeWorld;
+  root.classList.remove('in-biyo-ui');
+  if (lenis) lenis.stop();
+  await cur.world.prepareExit(camera.fov);
+  cur.world.leave();
+  activeWorld = null;
+  biyoMount.hidden = true;
+  root.classList.remove('in-biyo');
+  if (renderPass) { renderPass.scene = scene; renderPass.camera = camera; }
+  measure();
+  const doorY = landY(doorSec);
+  scrollTo(0, doorY);
+  if (lenis) {
+    lenis.resize();
+    lenis.scrollTo(doorY, { immediate: true, force: true });
+  }
+  chooseYol(nextYol || null);
+  gateLock = true;
+  uNow = PORTAL_CROSS_U;
+  openNow = 1;
+  orbitNow = 0;
+  tailNow = 0;
+  door.portalPlane.visible = true;
+  door.lightU.uTint.value = 1;
+  door.rayU.uTint.value = 1;
+  root.classList.add('flying', 'yol-gecis');
+  portalTrans = {
+    mode: 'exit',
+    yol: cur.yol,
+    world: cur.world,
+    fromU: PORTAL_CROSS_U,
+    toU: PORTAL_EXIT_U,
+    fromOrbit: 0,
+    fromTail: 0,
+    t: 0,
+    dur: 1700,
+    nextTarget: targetEl,
+    nextYol,
+  };
+  exitBusy = false;
+  if (!fromPop && !nextYol) history.pushState({}, '', location.pathname + (targetEl === doorSec ? '#kapi' : ''));
+}
+
 for (const b of $$('[data-yol]')) {
   b.addEventListener('click', (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -1334,6 +1519,22 @@ for (const b of $$('[data-yol]')) {
     closeDrop();
     davetClose();
     const yol = b.dataset.yol, page = YOL_PAGE[yol];
+    if (WORLD_FACTORY[yol]) {
+      if (activeWorld) {
+        if (activeWorld.yol === yol) {
+          if (lenis) lenis.scrollTo(0); else scrollTo({ top: 0, behavior: 'smooth' });
+        } else exitActiveWorld(doorSec, yol);
+        return;
+      }
+      if (calm || !renderer) { if (page) location.href = page; return; }
+      startPortalEnter(yol, b.classList.contains('key') ? b : null);
+      return;
+    }
+    if (activeWorld) {
+      exitActiveWorld(doorSec, yol);
+      return;
+    }
+    if (portalTrans) return;
     chooseYol(yol, b.textContent.trim());
     if (page) { root.classList.add('gate-lock', 'yol-gecis'); gateLock = true; }
     if (calm || !renderer) { if (page) location.href = page; else scrollTo(0, landY(openSec)); return; }
@@ -1502,7 +1703,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrop(); });
 let nudgeTimer = 0;
 for (const type of ['wheel', 'touchmove']) {
   addEventListener(type, () => {
-    if (!gateLock || flight || !opened || root.classList.contains('yol-bekle')) return;
+    if (!gateLock || flight || portalTrans || activeWorld || !opened || root.classList.contains('yol-bekle')) return;
     root.classList.add('yol-nudge');
     clearTimeout(nudgeTimer);
     nudgeTimer = setTimeout(() => root.classList.remove('yol-nudge'), 1200);
@@ -1510,10 +1711,10 @@ for (const type of ['wheel', 'touchmove']) {
 }
 for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
   addEventListener(type, (e) => {
-    if (!flight || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
+    if ((!flight && !portalTrans) || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
     if (e.target.closest && e.target.closest('.top a, .top button, .mmenu')) return;   // uçarken menüden başka hedef seçilebilir
     if (type !== 'pointerdown') { e.preventDefault(); e.stopPropagation(); }
-    if (flight.t > 900) { flight.speed = 3; root.classList.remove('long-flight'); }        // tıklamadan kalan kaydırma ivmesi uçuşu hızlandırmasın
+    if (flight && flight.t > 900) { flight.speed = 3; root.classList.remove('long-flight'); }        // tıklamadan kalan kaydırma ivmesi uçuşu hızlandırmasın
   }, { capture: true, passive: false });
 }
 
@@ -1525,19 +1726,55 @@ const goldA = new THREE.Color('#e8bd6e'), goldB = new THREE.Color('#8a6118');
 function frame(t) {
   // Tarayıcı bazen önceki kareden eski zaman verir; eksi süre kamerayı yolun dışına iter
   const dt = clamp(t - last, 0, 64); last = Math.max(last, t);
+  if (activeWorld) {
+    const w = activeWorld.world;
+    if (lenis) lenis.raf(t);
+    const kk = 1 - Math.exp(-dt / 300);
+    pmx += (mx - pmx) * kk; pmy += (my - pmy) * kk;
+    w.updateActive(t, dt);
+    if (bloom) {
+      bloom.strength = w.bloom.strength;
+      bloom.radius = w.bloom.radius;
+      bloom.threshold = w.bloom.threshold;
+    }
+    if (renderer) {
+      if (composer) composer.render(); else renderer.render(w.scene, w.camera);
+    }
+    $('#top').classList.toggle('solid', scrollY > innerHeight * 0.4);
+    if (fine && !calm) {
+      cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2;
+      cursor.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px)`;
+    }
+    requestAnimationFrame(frame);
+    return;
+  }
+
   if (lenis) lenis.raf(t);
   const s = scrollY;
   const k = 1 - Math.exp(-dt / 160);
-  const uTarget = mapU(s);
-  uNow = calm ? uTarget : uNow + (uTarget - uNow) * k;
-  const O = ease(clamp((s - openFrom) / Math.max(1, openTo - openFrom)));
-  openNow = calm ? O : openNow + (O - openNow) * k;
-  const P = ease(clamp((s - orbitFrom) / Math.max(1, orbitTo - orbitFrom)));
-  orbitNow = calm ? P : orbitNow + (P - orbitNow) * (1 - Math.exp(-dt / 220));
-  // Haritadan sonra sayfa içi yol: kamera galaksinin çevresinde çok yavaş döner, yol bittikçe biraz uzaklaşır
-  const T = clamp((s - orbitTo) / Math.max(1, endS - orbitTo));
-  tailNow = calm ? T : tailNow + (T - tailNow) * (1 - Math.exp(-dt / 400));
-  if (flight) stepFlight(dt);
+  if (portalTrans) {
+    const waitReady = portalTrans.mode === 'enter' && portalTrans.t / portalTrans.dur > 0.85 && !portalTrans.world.isReady;
+    portalTrans.t += dt * (waitReady ? 0.15 : 1);
+    const p = gentle(clamp(portalTrans.t / portalTrans.dur));
+    uNow = lerp(portalTrans.fromU, portalTrans.toU, p);
+    orbitNow = lerp(portalTrans.fromOrbit, 0, clamp(p * 2));
+    tailNow = lerp(portalTrans.fromTail, 0, clamp(p * 2));
+    const openTarget = portalTrans.mode === 'enter'
+      ? smooth(doorU - 15 / PATH_LEN, doorU - 5.5 / PATH_LEN, uNow)
+      : smooth(doorU - 14 / PATH_LEN, doorU - 5 / PATH_LEN, uNow);
+    openNow += (openTarget - openNow) * (1 - Math.exp(-dt / 190));
+  } else {
+    const uTarget = mapU(s);
+    uNow = calm ? uTarget : uNow + (uTarget - uNow) * k;
+    const O = ease(clamp((s - openFrom) / Math.max(1, openTo - openFrom)));
+    openNow = calm ? O : openNow + (O - openNow) * k;
+    const P = ease(clamp((s - orbitFrom) / Math.max(1, orbitTo - orbitFrom)));
+    orbitNow = calm ? P : orbitNow + (P - orbitNow) * (1 - Math.exp(-dt / 220));
+    // Haritadan sonra sayfa içi yol: kamera galaksinin çevresinde çok yavaş döner, yol bittikçe biraz uzaklaşır
+    const T = clamp((s - orbitTo) / Math.max(1, endS - orbitTo));
+    tailNow = calm ? T : tailNow + (T - tailNow) * (1 - Math.exp(-dt / 400));
+    if (flight) stepFlight(dt);
+  }
 
   if (renderer) {
     pointUniforms.uTime.value = t * 0.001;
@@ -1568,7 +1805,9 @@ function frame(t) {
     if (!calm) camera.position.add(tmpV.set(pmx * (0.8 + orbitNow * 6 * sway), -pmy * (0.5 + orbitNow * 4 * sway), 0));
     camera.lookAt(look);
     sky.position.copy(camera.position);   // uzak gökyüzü kamerayla gelir: haritada uzaklaşınca kenarına varılmaz
-    if (!calm) camera.rotateZ(Math.sin(uNow * Math.PI * 3) * 0.04 * (1 - orbitNow));
+    const dz = camera.position.z - (door.g.position.z - 0.32);
+    const portalNear = portalTrans ? smooth(5.5, 1.8, dz) : 0;
+    if (!calm) camera.rotateZ(Math.sin(uNow * Math.PI * 3) * 0.04 * (1 - orbitNow) * (1 - portalNear));
 
     // Kapı: süzülür, kanatlar açılır, içeriden ışık taşar
     door.g.position.y = door.baseY + (calm ? 0 : Math.sin(t * 0.0006) * 0.22);
@@ -1578,11 +1817,18 @@ function frame(t) {
     door.lightU.uTime.value = t * 0.001;
     door.rayU.uOpen.value = openNow;
     door.rayU.uTime.value = t * 0.001;
+    door.portalMat.uniforms.uOpen.value = openNow;
+    if (portalTrans) {
+      const portalTint = smooth(0.02, 0.35, openNow);
+      door.lightU.uTint.value = portalTint;
+      door.rayU.uTint.value = portalTint;
+    }
     // Kamera kapı boşluğundaki ışık yüzeyinin içinden geçer. Yüzeye yaklaştıkça ışık yavaşça
-    // söner, ardındaki galaksi belirir; yoksa ekran bir karede kehribardan simsiyaha döner.
-    const dz = camera.position.z - (door.g.position.z - 0.32);
-    const throughFade = smooth(1.2, 11, dz);
+    // söner, ardındaki dünya belirir; yoksa ekran bir karede simsiyaha döner.
+    const throughFade = portalTrans ? smooth(1.8, 11, dz) : smooth(1.2, 11, dz);
     door.lightU.uFade.value = throughFade;
+    door.rayU.uFade.value = throughFade;
+    dust.material.uniforms.uAlpha.value = portalTrans ? 1 - portalNear : 1;
     // Kapıdan geçince arkada kalan kapı söner
     const passed = clamp((uNow - doorU) / (14 / PATH_LEN));
     const leaveFade = 1 - smooth(0, 0.85, passed);
@@ -1636,19 +1882,69 @@ function frame(t) {
     if (bloom) {
       // Kapının önünde parıltı eşiği yüksek (metal beyaza boğulmasın), içeride düşük (kapılar ışısın)
       // Geçiş uzun ve yumuşak tutulur; kısa mesafede değişince ekranın parlaklığı birden sıçrar
-      bloom.threshold = lerp(0.55, 0.12, smooth(-4 / PATH_LEN, 26 / PATH_LEN, uNow - doorU));
-      // Kapı açılırken parıltıyı kıs: ışığın şekli (huzmeler, iç ışık) seçilebilsin
+      const baseThresh = lerp(0.55, 0.12, smooth(-4 / PATH_LEN, 26 / PATH_LEN, uNow - doorU));
       const atDoor = 1 - smooth(0, 24 / PATH_LEN, uNow - doorU);
-      bloom.strength = lerp(0.95, 0.8, orbitNow) * lerp(1, 0.55, openNow * atDoor);
+      const baseStrength = lerp(0.95, 0.8, orbitNow) * lerp(1, 0.55, openNow * atDoor);
+      if (portalTrans) {
+        const wb = portalTrans.world.bloom;
+        bloom.threshold = lerp(baseThresh, wb.threshold, portalNear);
+        bloom.strength = lerp(baseStrength, wb.strength, portalNear);
+        bloom.radius = lerp(0.7, wb.radius, portalNear);
+      } else {
+        bloom.threshold = baseThresh;
+        bloom.strength = baseStrength;
+        bloom.radius = 0.7;
+      }
+    }
+
+    if (portalTrans && portalRT && openNow >= 0.01) {
+      const portalProg = clamp(1 - (dz - 1.35) / 14);
+      portalTrans.world.updatePortal(t, dt, portalProg, camera, pmx, pmy);
+      const prevRT = renderer.getRenderTarget();
+      renderer.setRenderTarget(portalRT);
+      renderer.clear();
+      renderer.render(portalTrans.world.scene, portalTrans.world.camera);
+      renderer.setRenderTarget(prevRT);
+      door.portalMat.uniforms.uTex.value = portalRT.texture;
     }
 
     if (composer) composer.render(); else renderer.render(scene, camera);
+
+    if (portalTrans) {
+      const pDone = portalTrans.t >= portalTrans.dur;
+      if (portalTrans.mode === 'enter' && pDone && portalTrans.world.isReady) {
+        completePortalEnter(portalTrans);
+      } else if (portalTrans.mode === 'exit' && pDone) {
+        const done = portalTrans;
+        portalTrans = null;
+        door.portalPlane.visible = false;
+        door.lightU.uTint.value = 0;
+        door.rayU.uTint.value = 0;
+        dust.material.uniforms.uAlpha.value = 1;
+        root.classList.remove('flying', 'yol-gecis');
+        if (done.nextYol) {
+          if (WORLD_FACTORY[done.nextYol]) startPortalEnter(done.nextYol, null);
+          else { chooseYol(done.nextYol); flyTo(openSec, false); }
+        } else if (done.nextTarget && done.nextTarget !== doorSec) {
+          const isHero = done.nextTarget.id === 'giris';
+          chooseYol(isHero ? null : 'numeroloji');
+          flyTo(done.nextTarget, !isHero);
+        } else {
+          if (lenis && !gateLock) lenis.start();
+          landText(doorSec);
+          doorSec.tabIndex = -1;
+          doorSec.focus({ preventScroll: true });
+        }
+      }
+    }
   }
 
   document.body.classList.toggle('is-light', light > 0.5);
-  sections();
-  hud(s);
-  davetCheck(s);
+  if (!portalTrans) {
+    sections();
+    hud(s);
+    davetCheck(s);
+  }
   if (fine && !calm) {
     cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2;
     cursor.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px)`;
@@ -1688,9 +1984,16 @@ window.zenithV2 = true;
     }, calm ? 300 : 3400);
   }
 }
-// Bir yoldan "Kapıya dön" ile gelindi: açılış ekranı atlanır; ekranı kaplayan ışık kapı şekline küçülüp kapıya çekilir
+// Doğrudan yol parametresi (?yol=bioenerji) ya da başka yoldan "Kapıya dön" dönüşü
+const initYol = new URLSearchParams(location.search).get('yol');
 const geri = sessionStorage.getItem('yolGeri');
-if (geri) {
+if (initYol && WORLD_FACTORY[initYol] && !calm && renderer) {
+  loader.style.display = 'none';
+  openSite();
+  const w = getWorld(initYol);
+  chooseYol(initYol);
+  w.preload(biyoMount).then(() => completePortalEnter({ yol: initYol, world: w, pushHistory: false }));
+} else if (geri) {
   sessionStorage.removeItem('yolGeri');
   loader.style.display = 'none';
   openSite();

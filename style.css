@@ -762,3 +762,12 @@ main section:focus{outline:none}
 /* Altın ışık perdesi: WebGL ışık (isik-perde.js) perdeyi tamamen kaplar */
 .yol-gec .isik-perde{position:absolute;inset:0;width:100%;height:100%;display:block}
 .yol-gec{overflow:hidden}
+
+/* Kalıcı tuval içinde Biyoenerji dünyası aktifken: yalnız Biyoenerji arayüzü görünür */
+html.in-biyo,html.in-biyo body{background:#020a0d}
+html.in-biyo #numMain,html.in-biyo #hud,html.in-biyo .vignette,html.in-biyo .dim,
+html.in-biyo #yolWait,html.in-biyo #davet,html.in-biyo #flightNote,html.in-biyo .flight-skip,
+html.in-biyo footer{display:none!important}
+#biyoMount{position:relative;z-index:2;opacity:0;transition:opacity .75s ease}
+html.in-biyo-ui #biyoMount{opacity:1}
+html.in-biyo #top.solid::before{background:rgb(2 10 13 / .72)}
