@@ -43,13 +43,49 @@
   <div class="flight-note" id="flightNote" aria-hidden="true"><p class="eyebrow"></p><strong></strong></div>
   <p class="flight-skip" aria-hidden="true">Hızlı geçmek için kaydır</p>
 
+  <!-- Numeroloji yolunda üç davet: 3., 6. ve 10. adımdan sonra kaydırma durur; analize geçilir ya da yola devam edilir -->
+  <div class="davet" id="davet" role="dialog" aria-modal="false" aria-labelledby="davetTitle" aria-hidden="true">
+    <template data-k="2"><p class="eyebrow">Üç adım geride kaldı</p><h2>Bu alanlar <em>sende</em> nasıl görünüyor?</h2><p>Şimdiye kadar okudukların herkes için. Adın ve doğum tarihinle bu alanların sana özel okumasını görebilirsin.</p></template>
+    <template data-k="5"><p class="eyebrow">Yolun yarısı</p><h2>Kendi haritan <em>seni bekliyor.</em></h2><p>Altı alanı tanıdın. Numeroloji analizinde her biri, adın ve doğduğun günle senin için açılır.</p></template>
+    <template data-k="9"><p class="eyebrow">On adım tamam</p><h2>Şimdi sıra <em>sende.</em></h2><p>On alanın hepsini gördün. Hepsini kendi haritanda, bir arada okumak için analizine başla.</p></template>
+    <div class="davet-body" id="davetTitle"></div>
+    <div class="davet-btns">
+      <a class="n-cta" href="numeroloji.html#analiz">Analizime başla</a>
+      <button class="n-back" type="button" id="davetGo">Yola devam et</button>
+    </div>
+    <p class="davet-step" id="davetStep"></p>
+  </div>
+
+  <!-- Akışı henüz hazır olmayan yol seçilince: kapı açılır, bu not belirir -->
+  <div class="yol-wait" id="yolWait" role="status" aria-hidden="true">
+    <p class="eyebrow" id="yolWaitName"></p>
+    <h2>Bu yol <em>hazırlanıyor.</em></h2>
+    <p>Kapı açıldı; bu yolun akışı yakında burada olacak.</p>
+    <a class="n-back" id="yolWaitBack" href="#kapi">Kapıya dön</a>
+  </div>
+
   <header class="top" id="top">
     <a class="brand" href="#giris"><svg aria-hidden="true"><use href="#star"/></svg>Yolesca</a>
     <nav>
       <a href="#kapi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10.5C5 6.5 8 4 12 2.5 16 4 19 6.5 19 10.5V21Z"/><path d="M12 2.5V21"/><circle class="f" cx="10" cy="13.5" r=".9"/><circle class="f" cx="14" cy="13.5" r=".9"/></svg><span data-roll="Kapı">Kapı</span></a>
-      <a href="#kapilar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C13.2 11 14.8 12.2 14.4 14 13.9 16.4 10.8 17 8.9 15.3 6.4 13 7.2 8.8 10.4 7.2 14.6 5.2 19.4 8 19.8 12.8 20 15.8 18.6 18.6 16.2 20.4"/><circle class="f" cx="12" cy="12" r="1.2"/><circle class="f" cx="4.6" cy="6" r=".9"/></svg><span data-roll="Yolculuk">Yolculuk</span></a>
-      <a href="#yol"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M12 3V21"/><circle class="k" cx="12" cy="3.6" r="1.9"/><circle class="k" cx="12" cy="9.2" r="1.9"/><circle class="k" cx="12" cy="14.8" r="1.9"/><circle class="f" cx="12" cy="20.4" r="1.9"/></svg><span data-roll="Duraklar">Duraklar</span></a>
-      <a href="#ilkeler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6H18V18H6ZM12 3.5 20.5 12 12 20.5 3.5 12Z"/><circle class="f" cx="12" cy="12" r="1.3"/></svg><span data-roll="İlkeler">İlkeler</span></a>
+      <div class="nav-drop">
+        <button type="button" class="nav-drop-btn" aria-expanded="false" aria-controls="yolculukMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C13.2 11 14.8 12.2 14.4 14 13.9 16.4 10.8 17 8.9 15.3 6.4 13 7.2 8.8 10.4 7.2 14.6 5.2 19.4 8 19.8 12.8 20 15.8 18.6 18.6 16.2 20.4"/><circle class="f" cx="12" cy="12" r="1.2"/><circle class="f" cx="4.6" cy="6" r=".9"/></svg><span data-roll="Yolculuk">Yolculuk</span><b class="caret" aria-hidden="true"></b></button>
+        <ul class="drop" id="yolculukMenu">
+          <li><button type="button" class="i" data-yol="numeroloji"><i aria-hidden="true"></i>Numeroloji</button></li>
+          <li><button type="button" class="ii" data-yol="bioenerji"><i aria-hidden="true"></i>Biyoenerji ve NLP Rehberlik</button></li>
+          <li><button type="button" class="iv" data-yol="bilincalti"><i aria-hidden="true"></i>Bilinçaltı</button></li>
+        </ul>
+      </div>
+      <div class="nav-drop">
+        <button type="button" class="nav-drop-btn" aria-expanded="false" aria-controls="analizMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M12 3V21"/><circle class="k" cx="12" cy="3.6" r="1.9"/><circle class="k" cx="12" cy="9.2" r="1.9"/><circle class="k" cx="12" cy="14.8" r="1.9"/><circle class="f" cx="12" cy="20.4" r="1.9"/></svg><span data-roll="Analiz">Analiz</span><b class="caret" aria-hidden="true"></b></button>
+        <ul class="drop" id="analizMenu">
+          <li><a class="i" href="#yol"><i aria-hidden="true"></i>Numeroloji</a></li>
+          <li><button type="button" class="ii" disabled><i aria-hidden="true"></i>Biyoenerji ve NLP Rehberlik<span>Yakında</span></button></li>
+          <li><button type="button" class="iv" disabled><i aria-hidden="true"></i>Bilinçaltı<span>Yakında</span></button></li>
+        </ul>
+      </div>
+      <a href="grup.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="12" r="1.5"/><circle cx="12" cy="4.4" r="1.6"/><circle cx="18.6" cy="8.2" r="1.6"/><circle cx="18.6" cy="15.8" r="1.6"/><circle cx="12" cy="19.6" r="1.6"/><circle cx="5.4" cy="15.8" r="1.6"/><circle cx="5.4" cy="8.2" r="1.6"/></svg><span data-roll="Grup">Grup</span></a>
+      <a href="egitim.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C9.6 4.8 6.4 4.4 3 5V18.5C6.4 17.9 9.6 18.3 12 20 14.4 18.3 17.6 17.9 21 18.5V5C17.6 4.4 14.4 4.8 12 6.5Z"/><path d="M12 6.5V20"/><circle class="f" cx="12" cy="3.2" r=".9"/></svg><span data-roll="Eğitim">Eğitim</span></a>
     </nav>
   </header>
 
@@ -63,17 +99,15 @@
   <main>
     <section class="hero" id="giris">
       <h1 class="mega split-me">Yolesca</h1>
-      <nav class="hero-menu" aria-label="Çalışmalar">
+      <p class="hero-lead">Dönüşüm kapısının önündesin. İçeride henüz yaşamadığın bir hayat var.</p>
+      <!-- Üç ana yol: seçilen yolun kapısı açılır, o yolun akışı başlar (main.js "Giriş: üç yol") -->
+      <nav class="hero-menu paths" aria-label="Yollar">
         <ul>
-        <li><a class="hm i" href="numeroloji.html"><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><circle r=".45"/> <circle cx="0.00" cy="-1.60" r=".22"/><circle cx="0.94" cy="-1.29" r=".22"/><circle cx="1.52" cy="-0.49" r=".22"/><circle cx="1.52" cy="0.49" r=".22"/><circle cx="0.94" cy="1.29" r=".22"/><circle cx="0.00" cy="1.60" r=".22"/><circle cx="-0.94" cy="1.29" r=".22"/><circle cx="-1.52" cy="0.49" r=".22"/><circle cx="-1.52" cy="-0.49" r=".22"/><circle cx="-0.94" cy="-1.29" r=".22"/></g></svg><span>Numeroloji</span></a></li>
-        <li><a class="hm ii" href="bioenerji.html"><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><path d="M-1.45 .67A1.5 1.5 0 0 0 1.45 .67"/> <path d="M0 .15C.75-.35.6-1.25 0-1.9C-.6-1.25-.75-.35 0 .15Z"/> <path d="M0-.25C.25-.55.22-.95 0-1.2C-.22-.95-.25-.55 0-.25Z"/></g></svg><span>Bioenerji</span></a></li>
-        <li><a class="hm ii" href="bilincalti.html"><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><path d="M-1.9 0H1.9"/> <path d="M0 .05V-1.25"/> <path d="M.95-.95A.95.95 0 1 0-.95-.95"/> <path d="M0-.55L.55-1.05M.08-.95L.4-1.45M0-.55L-.55-1.05M-.08-.95L-.4-1.45"/> <path d="M0 .05Q.45.55.45 1.7M0 .05Q.8.35 1.35 1.3M0 .05Q-.45.55-.45 1.7M0 .05Q-.8.35-1.35 1.3M0 .05V1.55"/></g></svg><span>NLP</span></a></li>
-        <li><a class="hm iii" href="rehberlik.html"><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><circle r="1.85"/> <path d="M0-1.55L.36 0 0 1.55-.36 0Z"/> <path d="M0-1.55V1.55"/></g></svg><span>Rehberlik</span></a></li>
-        <li><a class="hm iii" href="grup.html"><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><circle r=".34"/> <circle cx="0" cy="-1.55" r=".27"/><circle cx="1.21" cy="-.97" r=".27"/><circle cx="1.51" cy=".34" r=".27"/> <circle cx=".67" cy="1.4" r=".27"/><circle cx="-.67" cy="1.4" r=".27"/><circle cx="-1.51" cy=".34" r=".27"/><circle cx="-1.21" cy="-.97" r=".27"/></g></svg><span data-short="Grup">Grup Çalışmaları</span></a></li>
-        <li><a class="hm iii" href="egitim.html"><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><path d="M0-.85L-.9-1.15-1.85-1.05V.95L-.9.85 0 1.15 .9.85 1.85.95V-1.05L.9-1.15Z"/> <path d="M0-.85V1.15"/> <path d="M-.35-.55H-1.5M-.35-.15H-1.5M-.35.25H-1.5M-.35.65H-1.2M.35-.55H1.5M.35-.15H1.5M.35.25H1.5M.35.65H1.2"/></g></svg><span>Eğitim</span></a></li>
+        <li><a class="hm i" href="#acilis" data-yol="numeroloji"><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><circle r=".45"/> <circle cx="0.00" cy="-1.60" r=".22"/><circle cx="0.94" cy="-1.29" r=".22"/><circle cx="1.52" cy="-0.49" r=".22"/><circle cx="1.52" cy="0.49" r=".22"/><circle cx="0.94" cy="1.29" r=".22"/><circle cx="0.00" cy="1.60" r=".22"/><circle cx="-0.94" cy="1.29" r=".22"/><circle cx="-1.52" cy="0.49" r=".22"/><circle cx="-1.52" cy="-0.49" r=".22"/><circle cx="-0.94" cy="-1.29" r=".22"/></g></svg><span>Numeroloji</span></a></li>
+        <li><a class="hm ii" href="#acilis" data-yol="bioenerji"><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><path d="M-1.45 .67A1.5 1.5 0 0 0 1.45 .67"/> <path d="M0 .15C.75-.35.6-1.25 0-1.9C-.6-1.25-.75-.35 0 .15Z"/> <path d="M0-.25C.25-.55.22-.95 0-1.2C-.22-.95-.25-.55 0-.25Z"/></g></svg><span>Biyoenerji ve NLP Rehberlik</span></a></li>
+        <li><a class="hm iv" href="#acilis" data-yol="bilincalti"><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><path d="M-1.9 0H1.9"/> <path d="M0 .05V-1.25"/> <path d="M.95-.95A.95.95 0 1 0-.95-.95"/> <path d="M0-.55L.55-1.05M.08-.95L.4-1.45M0-.55L-.55-1.05M-.08-.95L-.4-1.45"/> <path d="M0 .05Q.45.55.45 1.7M0 .05Q.8.35 1.35 1.3M0 .05Q-.45.55-.45 1.7M0 .05Q-.8.35-1.35 1.3M0 .05V1.55"/></g></svg><span>Bilinçaltı</span></a></li>
         </ul>
       </nav>
-      <p class="hero-lead">Dönüşüm kapısının önündesin. İçeride henüz yaşamadığın bir hayat var.</p>
       <p class="hero-note">Seni bekliyor…</p>
     </section>
 
@@ -82,6 +116,15 @@
         <h2 class="split-me">Herkesin hayatında <em>bir dönüm noktası</em> vardır.</h2>
         <p>Yol, kişinin kendisine açılan kapıyla başlar. Şimdi kapının önündesin. Seçim sana ait.</p>
       </div>
+      <!-- Kapının anahtarları: seçilen yolun kapısı açılır (main.js "Giriş: üç yol") -->
+      <nav class="keys reveal" aria-label="Yolunu seç">
+        <p class="eyebrow">Anahtarını seç</p>
+        <ul>
+          <li><a class="hm key i" href="#acilis" data-yol="numeroloji"><svg class="key-shaft" viewBox="0 0 122 30" aria-hidden="true"><g class="kb"><path d="M120 15H104M100 15H90M84 15H30"/><path d="M84 12.5H30M84 17.5H30"/><path d="M104 9V21M100 9V21M104 9H100M104 21H100"/><path d="M87 10.5 91.5 15 87 19.5 82.5 15Z"/><path d="M30 10V27H25V22.5H20V27H15V20.5H10V27H5V10C5 7 7.5 6 9.5 6H25.5C27.5 6 30 7 30 10Z"/><circle cx="17.5" cy="11.5" r="2"/></g><g class="kd"><path d="M120 15H104M100 15H90M84 15H30"/><path d="M84 12.5H30M84 17.5H30"/><path d="M104 9V21M100 9V21M104 9H100M104 21H100"/><path d="M87 10.5 91.5 15 87 19.5 82.5 15Z"/><path d="M30 10V27H25V22.5H20V27H15V20.5H10V27H5V10C5 7 7.5 6 9.5 6H25.5C27.5 6 30 7 30 10Z"/><circle cx="17.5" cy="11.5" r="2"/></g></svg><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><circle r=".45"/> <circle cx="0.00" cy="-1.60" r=".22"/><circle cx="0.94" cy="-1.29" r=".22"/><circle cx="1.52" cy="-0.49" r=".22"/><circle cx="1.52" cy="0.49" r=".22"/><circle cx="0.94" cy="1.29" r=".22"/><circle cx="0.00" cy="1.60" r=".22"/><circle cx="-0.94" cy="1.29" r=".22"/><circle cx="-1.52" cy="0.49" r=".22"/><circle cx="-1.52" cy="-0.49" r=".22"/><circle cx="-0.94" cy="-1.29" r=".22"/></g></svg><span>Numeroloji</span></a></li>
+          <li><a class="hm key ii" href="#acilis" data-yol="bioenerji"><svg class="key-shaft" viewBox="0 0 122 30" aria-hidden="true"><g class="kb"><path d="M120 15H104M100 15H90M84 15H30"/><path d="M84 12.5H30M84 17.5H30"/><path d="M104 9V21M100 9V21M104 9H100M104 21H100"/><path d="M87 10.5 91.5 15 87 19.5 82.5 15Z"/><path d="M30 10V27H25V22.5H20V27H15V20.5H10V27H5V10C5 7 7.5 6 9.5 6H25.5C27.5 6 30 7 30 10Z"/><circle cx="17.5" cy="11.5" r="2"/></g><g class="kd"><path d="M120 15H104M100 15H90M84 15H30"/><path d="M84 12.5H30M84 17.5H30"/><path d="M104 9V21M100 9V21M104 9H100M104 21H100"/><path d="M87 10.5 91.5 15 87 19.5 82.5 15Z"/><path d="M30 10V27H25V22.5H20V27H15V20.5H10V27H5V10C5 7 7.5 6 9.5 6H25.5C27.5 6 30 7 30 10Z"/><circle cx="17.5" cy="11.5" r="2"/></g></svg><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><path d="M-1.45 .67A1.5 1.5 0 0 0 1.45 .67"/> <path d="M0 .15C.75-.35.6-1.25 0-1.9C-.6-1.25-.75-.35 0 .15Z"/> <path d="M0-.25C.25-.55.22-.95 0-1.2C-.22-.95-.25-.55 0-.25Z"/></g></svg><span>Biyoenerji ve NLP Rehberlik</span></a></li>
+          <li><a class="hm key iv" href="#acilis" data-yol="bilincalti"><svg class="key-shaft" viewBox="0 0 122 30" aria-hidden="true"><g class="kb"><path d="M120 15H104M100 15H90M84 15H30"/><path d="M84 12.5H30M84 17.5H30"/><path d="M104 9V21M100 9V21M104 9H100M104 21H100"/><path d="M87 10.5 91.5 15 87 19.5 82.5 15Z"/><path d="M30 10V27H25V22.5H20V27H15V20.5H10V27H5V10C5 7 7.5 6 9.5 6H25.5C27.5 6 30 7 30 10Z"/><circle cx="17.5" cy="11.5" r="2"/></g><g class="kd"><path d="M120 15H104M100 15H90M84 15H30"/><path d="M84 12.5H30M84 17.5H30"/><path d="M104 9V21M100 9V21M104 9H100M104 21H100"/><path d="M87 10.5 91.5 15 87 19.5 82.5 15Z"/><path d="M30 10V27H25V22.5H20V27H15V20.5H10V27H5V10C5 7 7.5 6 9.5 6H25.5C27.5 6 30 7 30 10Z"/><circle cx="17.5" cy="11.5" r="2"/></g></svg><svg viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots"><path d="M-1.9 0H1.9"/> <path d="M0 .05V-1.25"/> <path d="M.95-.95A.95.95 0 1 0-.95-.95"/> <path d="M0-.55L.55-1.05M.08-.95L.4-1.45M0-.55L-.55-1.05M-.08-.95L-.4-1.45"/> <path d="M0 .05Q.45.55.45 1.7M0 .05Q.8.35 1.35 1.3M0 .05Q-.45.55-.45 1.7M0 .05Q-.8.35-1.35 1.3M0 .05V1.55"/></g></svg><span>Bilinçaltı</span></a></li>
+        </ul>
+      </nav>
     </section>
 
     <section class="door-sec door-open" id="acilis">
@@ -120,174 +163,56 @@
       </div>
     </section>
 
-    <!-- Yolun haritası: 3D yolculuk burada biter; galaksi yukarıdan görünür, yol sayfa içinde sürer -->
-    <section class="map-sec" id="harita">
-      <div class="copy">
-        <p class="eyebrow">Yolun haritası</p>
-        <h2 class="split-me">Bir kapı, <em>dört durak.</em></h2>
-        <p>Kapıdan girdin, on adımda birinci durağa vardın. Yukarıdan bakınca yolun burada bitmediği görünür: önünde üç durak daha var.</p>
-      </div>
-    </section>
-
-    <!-- Sayfa içi yol: solda kaydırdıkça dolan yıldız tozu hattı, üzerinde duraklar -->
+    <!-- Numeroloji yolunun sonu: numeroloji sayfasındaki anlatım; yol burada biter -->
     <section class="road" id="yol">
       <div class="road-rail" aria-hidden="true"><b id="roadFill"></b><i id="roadSpark"></i></div>
 
-      <article class="rstop" id="durak1" data-stop="0">
+      <article class="rstop nstop" id="durak1" data-stop="0">
         <div class="emblem" aria-hidden="true">
           <svg viewBox="-24 -24 48 48"><g class="dots"><path d="M-12-12H12V12H-12Z"/><path d="M0-17 17 0 0 17-17 0Z"/></g><circle class="core" r="2.6"/></svg>
         </div>
         <header class="rstop-head reveal">
           <p class="eyebrow">I. Durak · Fark Ediş <span class="stop-tag open">Açık</span></p>
-          <h2>Kendini <em>tanı.</em></h2>
-          <p>Az önce geçtiğin yol buydu. Yolesca'nın Numeroloji analiziyle başlayan ilk durak: adın ve doğum tarihinle çizilen on alan, üzerinde düşüneceğin bir ayna olur.</p>
+          <h2>Numeroloji <em>analizi</em></h2>
+          <p>Adında ve doğduğun günde, henüz okumadığın bir harita var. Bu harita bir hüküm değil, üzerinde düşüneceğin bir aynadır.</p>
         </header>
-        <div class="rcards">
-          <section id="k-numeroloji" class="rcard reveal">
-            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
-              <circle r=".45"/>
-              <circle cx="0.00" cy="-1.60" r=".22"/><circle cx="0.94" cy="-1.29" r=".22"/><circle cx="1.52" cy="-0.49" r=".22"/><circle cx="1.52" cy="0.49" r=".22"/><circle cx="0.94" cy="1.29" r=".22"/><circle cx="0.00" cy="1.60" r=".22"/><circle cx="-0.94" cy="1.29" r=".22"/><circle cx="-1.52" cy="0.49" r=".22"/><circle cx="-1.52" cy="-0.49" r=".22"/><circle cx="-0.94" cy="-1.29" r=".22"/>
-            </g></svg>
-            <p class="gate-num">I·1</p>
-            <h3>Numeroloji analizi</h3>
-            <p>Karakterine dair kısa ve öz bir okuma; üzerinde düşüneceğin ilk ayna.</p>
+        <div class="nsteps">
+          <section class="nstep reveal">
+          <p class="pnum">01 · Nedir</p>
+          <h3>On alan, tek bir sen</h3>
+          <p>Yolesca'da insan on alanda okunur. Hiçbiri hüküm değildir, her biri bir aynadır. Aynı özellik bir insanda gölge olur, ötekinde ışık; farkı, onu fark edip etmemek yaratır.</p>
+          <ul class="chips"><li>Ruh Sayısı</li><li>İletişime Geçme Şeklin</li><li>İsteklerin</li><li>Yaşam Yolun</li><li>Yeteneklerin</li><li>Neden Buradasın?</li><li>Yenilenme Şeklin</li><li>Büyümeye Açık Alanların</li><li>Bırakılacak Kalıplar</li><li>Düşünce Yapın</li></ul>
           </section>
-          <section id="k-ayrintili" class="rcard reveal">
-            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
-              <circle cx="-.35" cy="-.35" r="1.3"/>
-              <path d="M.6.6L1.85 1.85"/>
-              <path d="M-.35-1.05L-.17-.53.35-.35-.17-.17-.35.35-.53-.17-1.05-.35-.53-.53Z"/>
-            </g></svg>
-            <p class="gate-num">I·2</p>
-            <h3>Ayrıntılı analiz</h3>
-            <p>Aynı alanların derin okuması: güçlü yönlerin, zorlandığın alanlar ve kendine soracağın sorular.</p>
+          <section class="nstep reveal">
+          <p class="pnum">02 · Nasıl ilerler</p>
+          <h3>Üç adımda derinleşir</h3>
+          <ol class="pflow">
+            <li><b>Numeroloji analizi.</b> Karakterine dair kısa ve öz bir okuma; üzerinde düşüneceğin ilk ayna.</li>
+            <li><b>Ayrıntılı analiz.</b> Aynı alanların derin okuması: güçlü yönlerin, zorlandığın alanlar ve kendine soracağın sorular.</li>
+            <li><b>Birebir görüşme.</b> Rehberle sana özel bir görüşme. Yolun bir sonraki durağa uzanıp uzanmayacağı burada birlikte konuşulur.</li>
+          </ol>
           </section>
-          <section id="k-gorusme" class="rcard reveal">
-            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
-              <circle cx="-1.25" cy="-.55" r=".42"/><circle cx="1.25" cy="-.55" r=".42"/>
-              <path d="M-2 1.5Q-2 .2-1.25.2-.5.2-.5 1.5M.5 1.5Q.5.2 1.25.2 2 .2 2 1.5"/>
-              <path d="M0-1.05L.12-.72.45-.6.12-.48 0-.15-.12-.48-.45-.6-.12-.72Z"/>
-            </g></svg>
-            <p class="gate-num">I·3</p>
-            <h3>Birebir görüşme</h3>
-            <p>Rehberle sana özel bir görüşme. Yolun bir sonraki durağa uzanıp uzanmayacağı burada birlikte konuşulur.</p>
+          <section class="nstep reveal">
+          <p class="pnum">03 · Kimler için</p>
+          <h3>Kendini tanımak isteyenler için</h3>
+          <p>Kendini tanıyan, dönüşeceği alanları bilir. Adın ve doğum tarihinle başlayan bu okuma, 18 yaş ve üzeri, kendine yeniden bakmak isteyen herkes için.</p>
           </section>
+          <section class="nstep reveal">
+          <p class="pnum">04 · Sınırlar</p>
+          <h3>Baştan açıkça</h3>
+          <ul class="plimits">
+            <li>Numeroloji bir hüküm değil, üzerinde düşünmek için bir araç olarak sunulur.</li>
+            <li>Gelecekten haber verme ya da kader okuma iddiamız yoktur; gaybı yalnız Allah bilir.</li>
+            <li>Kesin sonuç vaadi yoktur.</li>
+            <li>İçerikler farkındalık amaçlıdır; tıbbi, psikolojik, hukuki veya mali danışmanlık değildir.</li>
+          </ul>
+          </section>
+        </div>
+        <div class="nend reveal">
+          <a class="n-cta" href="numeroloji.html#analiz">Numeroloji analizine başla</a>
+          <a class="n-back" href="#kapi">Kapıya dön</a>
         </div>
       </article>
-
-      <article class="rstop" id="durak2" data-stop="1">
-        <div class="emblem" aria-hidden="true">
-          <svg viewBox="-24 -24 48 48"><g class="spin"><ellipse class="dots c1" rx="17" ry="7"/><ellipse class="dots c2" rx="17" ry="7" transform="rotate(60)"/><ellipse class="dots c3" rx="17" ry="7" transform="rotate(120)"/></g><circle class="core" r="2.6"/></svg>
-        </div>
-        <header class="rstop-head reveal">
-          <p class="eyebrow">II. Durak · Dönüşüm <span class="stop-tag">Yakında</span></p>
-          <h2>Fark ettiğini <em>dönüştür.</em></h2>
-          <p>Fark etmek ilk adım; yol, fark edileni değiştirmekle sürer. Bu durakta tasavvuf temelli, dua eşliğinde yapılan manevi destek çalışmaları var. Üç kapıdan geçilir:</p>
-        </header>
-        <div class="rcards">
-          <section id="k-bioenerji" class="rcard reveal" data-path="bioenerji">
-            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
-              <path d="M-1.45 .67A1.5 1.5 0 0 0 1.45 .67"/>
-              <path d="M0 .15C.75-.35.6-1.25 0-1.9C-.6-1.25-.75-.35 0 .15Z"/>
-              <path d="M0-.25C.25-.55.22-.95 0-1.2C-.22-.95-.25-.55 0-.25Z"/>
-            </g></svg>
-            <p class="gate-num">II·1</p>
-            <h3>Bioenerji ve dua</h3>
-            <p>Beden ve ruh hâlinde biriken ağırlıkları fark edip dengeye gelmek için dua eşliğinde yapılan çalışmalar. Taşıdığını sandığın yükün ne kadarı gerçekten senin?</p>
-            <button class="rcard-more" type="button">Yan yola gir</button>
-          </section>
-          <section id="k-bilincalti" class="rcard reveal">
-            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
-              <path d="M-1.9 0H1.9"/>
-              <path d="M0 .05V-1.25"/>
-              <path d="M.95-.95A.95.95 0 1 0-.95-.95"/>
-              <path d="M0-.55L.55-1.05M.08-.95L.4-1.45M0-.55L-.55-1.05M-.08-.95L-.4-1.45"/>
-              <path d="M0 .05Q.45.55.45 1.7M0 .05Q.8.35 1.35 1.3M0 .05Q-.45.55-.45 1.7M0 .05Q-.8.35-1.35 1.3M0 .05V1.55"/>
-            </g></svg>
-            <p class="gate-num">II·2</p>
-            <h3>Bilinçaltı kayıtları</h3>
-            <p>EFT ve NLP gibi tekniklerle aileden aktarılan ve yaşam içinde edinilen inanç kalıplarını fark etmeye ve dönüştürmeye yönelik çalışmalar.</p>
-          </section>
-          <section id="k-seans" class="rcard reveal">
-            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
-              <path d="M-1.05-1.75H1.05M-1.05 1.75H1.05"/>
-              <path d="M-.9-1.75L-.08-.05-.9 1.75M.9-1.75L.08-.05.9 1.75"/>
-              <path d="M0 .1V1.2M-.6 1.75Q0 1.1.6 1.75"/>
-            </g></svg>
-            <p class="gate-num">II·3</p>
-            <h3>Tek seans ya da süreç</h3>
-            <p>İhtiyaca göre tek bir görüşme ya da birkaç seanslık, planlı bir yolculuk. Hangisinin sana uygun olduğu birlikte konuşulur.</p>
-          </section>
-        </div>
-        <p class="rnote reveal">Her çalışmadan önce ön görüşme yapılır; yöntem ve sınırlar açıkça konuşulur. Bu çalışmalar tıbbi veya psikolojik tanı ve tedavinin yerine geçmez.</p>
-      </article>
-
-      <article class="rstop" id="durak3" data-stop="2">
-        <div class="emblem" aria-hidden="true">
-          <svg viewBox="-24 -24 48 48"><g class="spin slow"><path class="dots" d="M0 0C1.5 0 2.4 1.4 2.4 2.8 2.4 5.2 .2 7 -2.6 7-6.4 7-9 3.9-9 0-9-5.4-4.6-9.7 1.1-9.7 8.4-9.7 13.8-3.8 13.8 3.6 13.8 12.8 6.4 19.6-3.2 19.6"/></g><circle class="core" r="2.6"/></svg>
-        </div>
-        <header class="rstop-head reveal">
-          <p class="eyebrow">III. Durak · Tekâmül <span class="stop-tag">Yakında</span></p>
-          <h2>Yolda <em>yalnız değilsin.</em></h2>
-          <p>Yolculuk bir varış değil, bir yürüyüş. Bu durağa iki kapıdan geçilir: rehberlik ve topluluk.</p>
-        </header>
-        <div class="rcards">
-          <section id="k-rehberlik" class="rcard reveal">
-            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
-              <circle r="1.85"/>
-              <path d="M0-1.55L.36 0 0 1.55-.36 0Z"/>
-              <path d="M0-1.55V1.55"/>
-            </g></svg>
-            <p class="gate-num">III·1</p>
-            <h3>Rehberlik</h3>
-            <p>Tekâmülünü anlaman ve yolunun kolaylaşması için süreç boyunca eşlik. Yolu tek başına yürümek zorunda mısın?</p>
-          </section>
-          <section id="k-grup" class="rcard reveal">
-            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
-              <circle r=".34"/>
-              <circle cx="0" cy="-1.55" r=".27"/><circle cx="1.21" cy="-.97" r=".27"/><circle cx="1.51" cy=".34" r=".27"/>
-              <circle cx=".67" cy="1.4" r=".27"/><circle cx="-.67" cy="1.4" r=".27"/><circle cx="-1.51" cy=".34" r=".27"/><circle cx="-1.21" cy="-.97" r=".27"/>
-            </g></svg>
-            <p class="gate-num">III·2</p>
-            <h3>Grup buluşmaları</h3>
-            <p>Aynı yolda yürüyenlerle atölyeler ve seminerler. Başkasının hikâyesinde kendi yolunu görmek.</p>
-          </section>
-        </div>
-        <p class="rnote reveal">Bu ışığın her noktası, aynı yolda yürüyen biri. Çok olan bir olur; yol burada bitmez, birlikte sürer.</p>
-      </article>
-
-      <article class="rstop" id="durak4" data-stop="3">
-        <div class="emblem" aria-hidden="true">
-          <svg viewBox="-24 -24 48 48"><path class="dots" d="M0-8C-4-11.5-10-12.5-17-11.5V10C-10 9-4 10 0 13.5 4 10 10 9 17 10V-11.5C10-12.5 4-11.5 0-8Z"/><path class="dots" d="M0 5V13"/><circle class="core" r="2.6"/></svg>
-        </div>
-        <header class="rstop-head reveal">
-          <p class="eyebrow">IV. Durak · Eğitim <span class="stop-tag">Yakında</span></p>
-          <h2>Yolu <em>öğrenmek.</em></h2>
-        </header>
-        <div class="rcards">
-          <section id="k-egitim" class="rcard reveal">
-            <svg class="sym" viewBox="-2.4 -2.4 4.8 4.8" aria-hidden="true"><g class="dots">
-              <path d="M0-.85L-.9-1.15-1.85-1.05V.95L-.9.85 0 1.15 .9.85 1.85.95V-1.05L.9-1.15Z"/>
-              <path d="M0-.85V1.15"/>
-              <path d="M-.35-.55H-1.5M-.35-.15H-1.5M-.35.25H-1.5M-.35.65H-1.2M.35-.55H1.5M.35-.15H1.5M.35.25H1.5M.35.65H1.2"/>
-            </g></svg>
-            <p class="gate-num">IV·1</p>
-            <h3>Eğitimler</h3>
-            <p>Bu yolu öğrenmek ve başkalarına eşlik etmek isteyenler için programlar.</p>
-          </section>
-        </div>
-      </article>
-    </section>
-
-    <section class="rules" id="ilkeler">
-      <p class="eyebrow">İlkelerimiz</p>
-      <h2 class="split-me">Sınırımız <em>baştan belli.</em></h2>
-      <ol class="rule-list">
-        <li><span>01</span><h3>Gaybı yalnız Allah bilir</h3><p>Gelecekten haber verme ya da kader okuma iddiamız yoktur.</p></li>
-        <li><span>02</span><h3>Kesin sonuç vaadi yok</h3><p>Numeroloji bir hüküm değil, üzerinde düşünmek için bir araç olarak sunulur.</p></li>
-        <li><span>03</span><h3>Tedavinin yerine geçmez</h3><p>Sağlık sorunlarında mutlaka bir uzmana başvur.</p></li>
-        <li><span>04</span><h3>Mahremiyet esastır</h3><p>Paylaştığın bilgiler yalnızca sana sunulan hizmet için kullanılmak üzere korunur.</p></li>
-      </ol>
     </section>
   </main>
 
@@ -360,7 +285,7 @@
     <div class="foot-end">
       <p class="eyebrow">Son değil</p>
       <p class="foot-line">Yolculuk, kendini tanıdıkça sürer.</p>
-      <a href="#giris" class="foot-back" data-roll="Kapıya dön">Kapıya dön</a>
+      <a href="#kapi" class="foot-back" data-roll="Kapıya dön">Kapıya dön</a>
     </div>
     <p class="foot-mega" aria-hidden="true">Yolesca</p>
     <div class="foot-row">

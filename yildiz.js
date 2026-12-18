@@ -123,7 +123,7 @@
   function start() { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(loop); } }
 
   function init() {
-    const svgs = document.querySelectorAll('.hm svg, .head .sym');
+    const svgs = document.querySelectorAll('.hm svg:not(.key-shaft), .head .sym');
     if (!svgs.length) return;
     const io = new IntersectionObserver((list) => {
       for (const e of list) { const it = items.find((i) => i.canvas === e.target); if (it) it.vis = e.isIntersecting; }

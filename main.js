@@ -1,4 +1,5 @@
-// Yolesca — tek akış: 3D yolculuk I. durakta biter; II, III ve IV. durak sayfa içinde, yol hattıyla anlatılır.
+// Yolesca — tek akış: girişte üç yol seçilir; seçilen yolun kapısı açılır. Numeroloji yolu on adımdan geçip
+// galaksinin merkezine varır, sonunda numeroloji anlatımıyla biter. Diğer iki yolun akışı hazırlanıyor.
 // Yolesca V3 — "Kapı": uzayda süzülen, üzerinde yıldız olan bir kapı açılır; kamera içeri girip
 // on kapılı yolculuktan galaksinin merkezine varır. Hepsi kodla üretilir (Three.js + Lenis, MIT).
 import * as THREE from 'three';
@@ -29,12 +30,15 @@ const STATUS = ['Galaksi dönüyor…', 'Yıldızlar yakılıyor…', 'Kapı bel
 const loader = $('#loader');
 const t0 = performance.now();
 let sceneReady = false, opened = false;
+// Yol seçilene kadar giriş ekranı kaymaz. Başka sayfadan bölüm linkiyle gelindiyse (ör. #acilis) seçim yapılmış sayılır.
+let gateLock = !calm && !(location.hash.length > 1 && !['#giris', '#kapi'].includes(location.hash));
+root.classList.toggle('gate-lock', gateLock);
 function openSite() {
   if (opened) return;
   opened = true;
   loader.classList.add('done');
   root.classList.remove('is-loading');
-  if (lenis) lenis.start();
+  if (lenis && !gateLock) lenis.start();
   // Başka sayfadan bölüm linkiyle gelindiyse (ör. Numeroloji formundan #acilis) o bölümün metnini ortala
   const sec = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
   if (sec && sec.matches('main section')) {
@@ -751,14 +755,27 @@ const door = (() => {
   // Kapıdan dışarı vuran ışık huzmeleri
   const rayMat = new THREE.ShaderMaterial({
     uniforms: { uOpen: { value: 0 }, uTime: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-      uniform float uOpen, uTime; varying vec2 vUv;
+    // Kamera huzmelerin içinden geçerken levhaların kenarı ekranda keskin kesilmesin: kameraya yaklaşan ve
+    // yandan (kenarından) görülen yerler yumuşakça söner
+    vertexShader: `
+      varying vec2 vUv; varying float vDepth, vFace;
       void main(){
-        float along = pow(vUv.y, 1.6);
+        vUv = uv;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vDepth = -mv.z;
+        vec3 n = normalize(normalMatrix * normal);
+        vFace = abs(dot(n, normalize(-mv.xyz)));
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float uOpen, uTime; varying vec2 vUv; varying float vDepth, vFace;
+      void main(){
+        float along = pow(vUv.y, 1.6) * smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.92, 1.0, vUv.y) * 0.6);
         float across = pow(1.0 - abs(vUv.x - 0.5) * 2.0, 2.0);
         float flick = 0.8 + 0.2 * sin(uTime * 2.0 + vUv.y * 6.0);
-        float a = along * across * uOpen * 0.16 * flick;
+        float near = smoothstep(1.5, 9.0, vDepth);
+        float face = smoothstep(0.05, 0.45, vFace);
+        float a = along * across * uOpen * 0.16 * flick * near * face;
         gl_FragColor = vec4(vec3(1.0, 0.82, 0.55) * a, a);
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -914,7 +931,7 @@ const textGates = gateSections;
 const GATE_HOLD = 0.3;   // adım yazısı ekranda bu kadar (ekran boyunun ±%30'u) kaydırma boyunca durur; style.css .gate ile aynı
 const road = $('#yol'), roadFill = $('#roadFill'), roadSpark = $('#roadSpark'), dimmer = $('#dim');
 gateSections.forEach((el) => el.style.setProperty('--gate', COLORS[+el.dataset.gate]));
-const doorSec = $('#kapi'), openSec = $('#acilis'), intro = $('#kapilar'), arrive = $('#varis'), mapSec = $('#harita');
+const doorSec = $('#kapi'), openSec = $('#acilis'), intro = $('#kapilar'), arrive = $('#varis');
 const stopSecs = $$('.rstop');
 let anchors = [], openFrom = 0, openTo = 1, orbitFrom = 1, orbitTo = 2, roadTop = 0, roadH = 1, endS = 1;
 let layoutH = innerHeight, footTop = 1e9;
@@ -946,9 +963,14 @@ function measure() {
   anchors.push({ s: center(arrive), u: 1 });
   // Varıştan sonra kamera galaksinin üstüne yükselir; sayfanın sonuna kadar sürer
   orbitFrom = center(arrive) + vh * 0.25;
-  // Yükseliş harita yazısında tamamlanır; sonrası sayfa içi yol: galaksi arkada yavaşça döner
-  orbitTo = Math.max(orbitFrom + vh, center(mapSec));
+  // Yükseliş numeroloji anlatımının başında tamamlanır; sonrası sayfa içi yol: galaksi arkada yavaşça döner
+  orbitTo = orbitFrom + vh * 1.1;
   roadTop = abs(road); roadH = Math.max(1, road.offsetHeight);
+  // Davet noktaları: adım yazısı söndükten sonra, iki adımın (ya da son adımla varışın) tam ortası
+  for (const d of davetler) {
+    const next = gateSections[d.k + 1] || arrive;
+    d.y = (center(gateSections[d.k]) + center(next)) / 2;
+  }
   endS = Math.max(orbitTo + 1, document.documentElement.scrollHeight - vh);
 }
 function mapU(s) {
@@ -965,10 +987,7 @@ const marks = [
   { el: $('#giris'), num: '00', name: 'Giriş' }, { el: doorSec, num: '✦', name: 'Kapı' }, { el: openSec, num: '✦', name: 'Eşik' },
   { el: intro, num: '00', name: 'Yolculuk' },
   ...gateSections.map((el) => ({ el, num: el.querySelector('.gate-num').textContent, name: el.querySelector('h3').textContent })),
-  { el: arrive, num: '∞', name: 'Varış' }, { el: mapSec, num: '✦', name: 'Harita' },
-  { el: stopSecs[0], num: 'I', name: 'Fark Ediş' }, { el: stopSecs[1], num: 'II', name: 'Dönüşüm' },
-  { el: stopSecs[2], num: 'III', name: 'Tekâmül' }, { el: stopSecs[3], num: 'IV', name: 'Eğitim' },
-  { el: $('#ilkeler'), num: '✦', name: 'İlkeler' },
+  { el: arrive, num: '∞', name: 'Varış' }, { el: stopSecs[0], num: 'I', name: 'Numeroloji analizi' },
 ];
 // Duraklar yolun içinde: offsetTop yola göre ölçülür, sıralama sayfadaki gerçek konuma göre yapılır
 const absTop = (el) => el.getBoundingClientRect().top + scrollY;
@@ -1025,7 +1044,7 @@ addEventListener('keydown', (e) => {
   const down = (e.code === 'Space' && !e.shiftKey) || e.code === 'PageDown';
   const up = (e.code === 'Space' && e.shiftKey) || e.code === 'PageUp';
   if (!down && !up) return;
-  if (openPath) return;            // yan yol açıkken boşluk tuşu paneli kaydırır
+  if (openPath || gateLock || davetOpen) return;   // yan yol açıkken boşluk tuşu paneli kaydırır; girişte önce yol seçilir
   e.preventDefault();
   const vh = innerHeight;
   const from = keyTarget ?? scrollY;
@@ -1133,7 +1152,6 @@ function restStops(f) {
   if (f.el !== doorSec) add(openSec, uTime(doorU - 9 / PATH_LEN));
   gateSections.forEach((el, k) => add(el, uTime(gateU[k] - 12 / PATH_LEN), f.stops.length ? STEP_LONG_MS : STEP_MS));
   if (f.uMs && f.oMs) add(arrive, outward ? f.oAt + f.lap / 2 : f.uAt + f.lap / 2);
-  if (f.oMs && outward) add(mapSec, f.oAt + f.oMs * 0.6);
   f.stops.forEach((el, k) => add(el, f.sAt + (k + 0.5) * STOP_GAP, STOP_MS));
   list.sort((x, y) => x.t - y.t);
   // Her molanın uçuş saatindeki yarı genişliği (w) komşusuna taşmaz; en yavaş hız (rate) süreye göre bulunur
@@ -1216,7 +1234,7 @@ function stepFlight(dt) {
   if (!f.landed && f.t >= f.total - 800) { f.landed = true; landText(f.el); }
   if (f.t >= f.total) {
     flight = null;
-    if (lenis) lenis.start();
+    if (lenis && !gateLock) lenis.start();
     f.el.tabIndex = -1;
     f.el.focus({ preventScroll: true });
   }
@@ -1239,20 +1257,162 @@ function landText(el) {
     for (const x of items) x.classList.add('in');
   });
 }
-for (const link of $$('.top a[href^="#"], .foot-back')) {
+for (const link of $$('.top a[href^="#"], .foot-back, a.n-back')) {
   link.addEventListener('click', (e) => {
     const el = document.getElementById(link.hash.slice(1));
     // Hareket azaltma açıksa, 3D yoksa ya da yeni sekmede açılıyorsa olağan bağlantı gibi çalışır
-    if (!el || calm || !renderer || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const secim = el.id === 'giris' || el.id === 'kapi';   // giriş ve kapı: yol seçilecek yer
+    if (!el || calm || !renderer || e.ctrlKey || e.metaKey || e.shiftKey) { if (el) chooseYol(secim ? null : 'numeroloji'); return; }
     e.preventDefault(); e.stopPropagation();      // Lenis'in hızlı kaydırması devreye girmesin
+    chooseYol(secim ? null : 'numeroloji');
+    davetClose();
+    closeDrop();
     if (Math.abs(landY(el) - scrollY) < 8 && !flight) return;
-    flyTo(el, !link.classList.contains('foot-back') && el.id !== 'giris');
+    flyTo(el, !link.matches('.foot-back, .n-back') && el.id !== 'giris');
   });
+}
+
+/* ---------- Giriş: üç yol ----------
+   Girişteki üç düğmeden biri seçilince kamera kapıya uçar, kanatlar açılır. Numeroloji yolunda akış sürer;
+   akışı henüz hazır olmayan yolda sayfa eşikte durur, "hazırlanıyor" notu belirir. "Kapıya dön" girişe geri götürür. */
+const yolWait = $('#yolWait');
+function chooseYol(yol, name = '') {
+  const waiting = !!yol && yol !== 'numeroloji';
+  gateLock = !yol || waiting;
+  root.classList.toggle('gate-lock', gateLock);
+  root.classList.toggle('yol-bekle', waiting);
+  if (yol) root.dataset.yol = yol; else delete root.dataset.yol;
+  yolWait.setAttribute('aria-hidden', String(!waiting));
+  if (waiting) $('#yolWaitName').textContent = name;
+  if (lenis && !gateLock && !flight) lenis.start();
+}
+for (const b of $$('[data-yol]')) {
+  b.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); e.stopPropagation();
+    closeDrop();
+    davetClose();
+    chooseYol(b.dataset.yol, b.textContent.trim());
+    if (calm || !renderer) { scrollTo(0, landY(openSec)); return; }
+    // Kapıdaki anahtarlardan seçildiyse: anahtar kapıya uçar, kilitte döner, kapı hızlıca açılır
+    if (b.classList.contains('key')) keyToDoor(b, () => { flyTo(openSec, false); if (flight) flight.speed = 1.6; });
+    else flyTo(openSec, false);
+  });
+}
+/* ---------- Numeroloji yolunda üç davet ----------
+   3., 6. ve 10. adımdan sonra kaydırma bir an durur, analize davet eden kısa bir not çıkar.
+   "Analizime başla" analiz formuna götürür; "Yola devam et" kaydırmayı açar. Her davet bir kez çıkar.
+   Menüyle uçarken ya da yukarı kaydırırken çıkmaz. */
+const davet = $('#davet');
+const davetler = $$('#davet template').map((t) => ({ k: +t.dataset.k, html: t.innerHTML, y: 1e9, done: false }));
+let davetOpen = null, davetLast = scrollY;
+function davetCheck(s) {
+  const prev = davetLast;
+  davetLast = s;
+  if (davetOpen || flight || gateLock || openPath || calm || !lenis) return;
+  const d = davetler.find((x) => !x.done && prev < x.y && s >= x.y);
+  if (!d) return;
+  d.done = true;
+  davetOpen = d;
+  lenis.stop();
+  lenis.scrollTo(d.y, { immediate: true, force: true });   // ivmeyle ileri kaçtıysa davet noktasına geri al
+  davetLast = d.y;
+  $('#davetTitle').innerHTML = d.html;
+  $('#davetStep').textContent = `${davetler.indexOf(d) + 1} / ${davetler.length}`;
+  davet.setAttribute('aria-hidden', 'false');
+  root.classList.add('davet-on');
+  setTimeout(() => $('#davetGo').focus({ preventScroll: true }), 600);
+}
+function davetClose() {
+  if (!davetOpen) return;
+  davetOpen = null;
+  davet.setAttribute('aria-hidden', 'true');
+  root.classList.remove('davet-on');
+  if (lenis && !gateLock) lenis.start();
+}
+$('#davetGo').addEventListener('click', davetClose);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && davetOpen) davetClose(); });
+
+// Anahtar kapıya: seçilen anahtarın bir kopyası ekranda kapının ortasına (kilide) süzülür, kendi ekseninde
+// döner ve ışıyarak söner. Kilide vardığı an kapı açılmaya başlar (onArrive). Telefonda sap gizli: yuvarlak sembol uçar.
+let keyBusy = false;
+function keyToDoor(b, onArrive) {
+  const src = [...b.querySelectorAll('svg.key-shaft, canvas')].find((x) => x.getBoundingClientRect().width > 0);
+  if (!src || keyBusy) { onArrive(); return; }
+  keyBusy = true;
+  if (lenis) lenis.stop();
+  const r = src.getBoundingClientRect(), cs = getComputedStyle(b);
+  const ghost = document.createElement('div');
+  ghost.className = 'key-ghost';
+  ghost.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${cs.getPropertyValue('--c')};--g:${cs.getPropertyValue('--g')}`;
+  if (src.tagName === 'CANVAS') {
+    const c = document.createElement('canvas');
+    c.width = src.width; c.height = src.height;
+    c.getContext('2d').drawImage(src, 0, 0);
+    ghost.append(c);
+  } else ghost.append(src.cloneNode(true));
+  document.body.append(ghost);
+  src.style.visibility = 'hidden';
+  // Kilit: kapının ortası, ekrandaki yeri 3D sahneden hesaplanır
+  camera.updateMatrixWorld();
+  const v = door.g.localToWorld(new THREE.Vector3(0, 4.4, 0.3)).project(camera);   // kanatların birleştiği yer, kilit yüksekliği
+  const tx = (v.x + 1) / 2 * innerWidth, ty = (1 - v.y) / 2 * innerHeight;
+  const shaft = src.tagName !== 'CANVAS';
+  const ox = shaft ? r.width * 0.04 : r.width / 2;          // anahtarın ucu (sapta en soldaki diş) kilide girer
+  const dx = tx - (r.left + ox), dy = ty - (r.top + r.height / 2);
+  ghost.style.transformOrigin = `${ox}px 50%`;
+  const at = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(1.35)`;
+  const anim = ghost.animate([
+    { transform: 'none', opacity: 1, filter: 'none' },
+    { transform: at, opacity: 1, filter: 'drop-shadow(0 0 6px var(--g))', offset: 0.62 },
+    { transform: `${at} perspective(300px) rotateX(-85deg)`, opacity: 1, filter: 'drop-shadow(0 0 14px var(--g)) brightness(1.6)', offset: 0.82 },
+    { transform: `${at} perspective(300px) rotateX(-90deg) scale(.6)`, opacity: 0, filter: 'drop-shadow(0 0 24px var(--g)) brightness(2)' },
+  ], { duration: 1250, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
+  setTimeout(onArrive, 1250 * 0.7);
+  anim.onfinish = () => {
+    ghost.remove();
+    src.style.visibility = '';
+    keyBusy = false;
+  };
+}
+
+// Üst menü "Yolculuk" ve "Analiz": üç yolun listesi açılır; üzerine gelince (fare) ya da tıklayınca
+const drops = $$('.nav-drop');
+function setDrop(dd, open) {
+  dd.classList.toggle('open', open);
+  dd.querySelector('.nav-drop-btn').setAttribute('aria-expanded', String(open));
+}
+function closeDrop(except = null) { for (const dd of drops) if (dd !== except) setDrop(dd, false); }
+for (const dd of drops) {
+  dd.querySelector('.nav-drop-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = !dd.classList.contains('open');
+    closeDrop(dd);
+    setDrop(dd, open);
+  });
+  if (fine) {
+    let t = 0;
+    dd.addEventListener('pointerenter', () => { clearTimeout(t); closeDrop(dd); setDrop(dd, true); });
+    dd.addEventListener('pointerleave', () => { t = setTimeout(() => setDrop(dd, false), 260); });
+  }
+}
+addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('.nav-drop')) closeDrop(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrop(); });
+
+// Girişte yol seçmeden kaydırmaya çalışılırsa düğmeler kısaca parlar
+let nudgeTimer = 0;
+for (const type of ['wheel', 'touchmove']) {
+  addEventListener(type, () => {
+    if (!gateLock || flight || !opened || root.classList.contains('yol-bekle')) return;
+    root.classList.add('yol-nudge');
+    clearTimeout(nudgeTimer);
+    nudgeTimer = setTimeout(() => root.classList.remove('yol-nudge'), 1200);
+  }, { passive: true });
 }
 for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
   addEventListener(type, (e) => {
     if (!flight || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
-    if (e.target.closest && e.target.closest('.top a')) return;   // uçarken menüden başka hedef seçilebilir
+    if (e.target.closest && e.target.closest('.top a, .top button')) return;   // uçarken menüden başka hedef seçilebilir
     if (type !== 'pointerdown') { e.preventDefault(); e.stopPropagation(); }
     if (flight.t > 900) { flight.speed = 3; root.classList.remove('long-flight'); }        // tıklamadan kalan kaydırma ivmesi uçuşu hızlandırmasın
   }, { capture: true, passive: false });
@@ -1389,6 +1549,7 @@ function frame(t) {
   document.body.classList.toggle('is-light', light > 0.5);
   sections();
   hud(s);
+  davetCheck(s);
   if (fine && !calm) {
     cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2;
     cursor.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px)`;

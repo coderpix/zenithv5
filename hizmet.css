@@ -183,3 +183,10 @@ html:not(.js) .reveal{opacity:1;transform:none;filter:none}
 .key-card h2{font-weight:300;line-height:1.05}
 /* Soyadı uyarısı: ad satırının hemen altında */
 .key-card .key-hint{margin:-2px 0 6px;font-size:12.5px;line-height:1.5;color:#cdbf9f}
+
+/* Genel menü: üç yol + Grup + Eğitim, beş eşit sütun */
+@media (min-width:601px){.others ul{grid-template-columns:repeat(5,1fr);max-width:860px}}
+
+/* Bilinçaltı: mor ton (Biyoenerji'nin turkuazından ayrılır) */
+body.iv{--c:#e6d2ff;--g:#b06bff;--c2:#d4b8ff}
+.hm.iv{--c:#e6d2ff;--g:#b06bff}

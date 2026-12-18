@@ -526,3 +526,183 @@ main section:focus{outline:none}
 .gate,.gate:nth-of-type(even){--at:calc(50vh - var(--h,240px) / 2);height:165vh;min-height:0;align-items:flex-start;padding-block:calc((165vh - 60vh - var(--h,240px)) / 2)}
 .gate article{position:sticky;top:var(--at)}
 @media (max-width:860px){.gate,.gate:nth-of-type(even){--at:calc(80vh - var(--h,240px));padding-block:calc(82.5vh - var(--h,240px)) 22.5vh}}
+
+/* ---------- Giriş: üç yol ----------
+   Logo, altında metin, en altta üç ana düğme. Yol seçilene kadar sayfa kaymaz (main.js gate-lock). */
+.hero .hero-lead{margin-top:clamp(18px,3vh,34px)}
+.hero-menu.paths{margin-top:auto}
+.fx .hero-note{transition-delay:3s}
+@media (min-width:601px){
+  .hero-menu.paths{width:min(680px,100%)}
+  .hero-menu.paths ul{grid-template-columns:repeat(3,1fr);max-width:680px}
+  .paths .hm{font-size:clamp(10px,.9vw,12px)}
+  .paths .hm canvas{width:clamp(60px,5.6vw,74px);height:clamp(60px,5.6vw,74px)}
+}
+@media (max-width:600px){.paths .hm{font-size:10.5px;line-height:1.3}}
+.gate-lock .hud-hint{opacity:0}
+/* Yol seçmeden kaydırılınca düğmeler kısaca parlar */
+.yol-nudge .paths .hm canvas{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 18%,transparent),0 0 34px -4px var(--g);transform:translateY(-3px)}
+.paths .hm canvas{transition:border-color .4s,box-shadow .5s,transform .5s cubic-bezier(.2,.7,.2,1)}
+
+/* Akışı hazırlanan yol: eşikte durulur, not belirir */
+.yol-bekle #acilis .copy{visibility:hidden}
+.yol-wait{position:fixed;left:50%;top:50%;z-index:16;width:min(560px,calc(100% - 2 * var(--pad)));transform:translate(-50%,-44%);
+  text-align:center;opacity:0;visibility:hidden;filter:blur(8px);transition:opacity .7s ease,filter .7s ease,transform .9s cubic-bezier(.2,.7,.2,1),visibility 0s .7s}
+.yol-wait::before{content:"";position:absolute;inset:-50px -60px;z-index:-1;border-radius:50%;background:rgb(3 4 10 / .55);filter:blur(46px)}
+.yol-bekle:not(.flying) .yol-wait{opacity:1;visibility:visible;filter:none;transform:translate(-50%,-50%);transition-delay:.2s,.2s,.2s,0s}
+.yol-wait h2{font-size:clamp(40px,5vw,78px);margin:16px 0 18px}
+.yol-wait p:not(.eyebrow){color:var(--fg);margin:0 auto 30px;max-width:36ch}
+.yol-wait h2,.yol-wait p{text-shadow:0 0 24px #000,0 0 10px #000b}
+
+/* Numeroloji yolunun sonu: dört adım kart olarak, altta analiz düğmesi */
+.nstop .rstop-head h2{font-size:clamp(44px,5.4vw,88px)}
+.nsteps{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:44px}
+.nstep{--c:#ffe3a6;--g:#e8a94a;padding:26px 26px 28px;border-radius:22px;background:linear-gradient(160deg,#0b0e19d9,#06070de6);
+  border:1px solid #d9ae6226;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.nstep .pnum{color:var(--gold)!important}
+.nstep h3{font-size:clamp(22px,2vw,28px);margin-bottom:12px}
+.nstep p:not(.pnum),.nstep .pflow li,.nstep .plimits li{font-size:14.5px;color:var(--muted);max-width:none!important}
+.nstep .pflow li{background:#0a0d18cc;border-color:#d9ae6224}
+.nstep .pflow li::before{border-color:#d9ae6266;color:var(--gold)}
+.nstep .chips{list-style:none;display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.nstep .chips li{padding:5px 12px;border-radius:99px;border:1px solid #d9ae6240;background:#06070dcc;font-size:12.5px;color:var(--fg)}
+.nsteps .reveal:nth-child(2){transition-delay:.12s}
+.nsteps .reveal:nth-child(4){transition-delay:.12s}
+.nend{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px}
+.n-cta,.n-back{display:inline-flex;align-items:center;justify-content:center;padding:15px 26px;border-radius:99px;font:600 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;cursor:pointer}
+.n-cta{border:1px solid #ffe3a673;background:#e8a94a1f;color:#ffe3a6}
+.n-cta:hover{border-color:#ffe3a6;box-shadow:0 10px 30px -12px #e8a94a}
+.n-back{border:1px solid #d9ae6288;background:#04060b80;color:var(--gold)}
+.n-back:hover{border-color:var(--gold-2)}
+@media (max-width:980px){.nsteps{grid-template-columns:1fr;gap:14px}}
+@media (max-width:860px){
+  .nsteps,.nend{margin-left:0}
+  .nstep{padding:20px 18px 22px}
+  .nend > *{flex:1 1 100%}
+}
+
+/* ---------- Numeroloji yolunda analiz daveti (3., 6. ve 10. adımdan sonra) ---------- */
+.davet{position:fixed;left:50%;top:50%;z-index:16;width:min(600px,calc(100% - 2 * var(--pad)));padding:40px 40px 30px;border-radius:26px;text-align:center;
+  background:linear-gradient(160deg,#0d1020f0,#06070df5);border:1px solid #d9ae6240;box-shadow:0 30px 90px -30px #000,0 0 60px -30px #e8a94a;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  transform:translate(-50%,-44%);opacity:0;visibility:hidden;filter:blur(8px);
+  transition:opacity .6s ease,filter .6s ease,transform .8s cubic-bezier(.2,.7,.2,1),visibility 0s .6s}
+.davet-on .davet{opacity:1;visibility:visible;filter:none;transform:translate(-50%,-50%);transition-delay:0s}
+.davet h2{font-size:clamp(34px,4vw,58px);margin:14px 0 16px}
+.davet-body p:not(.eyebrow){color:var(--muted);margin:0 auto;max-width:40ch;font-size:15.5px}
+.davet-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
+.davet-step{margin-top:22px;font:italic 400 14px var(--serif);letter-spacing:.2em;color:#cdbf9f}
+.davet-on .hud-hint{opacity:0}
+@media (max-width:600px){
+  .davet{padding:30px 22px 22px}
+  .davet-btns > *{flex:1 1 100%}
+}
+
+/* Üst menü beş başlık: dar masaüstünde aralık daralır */
+@media (max-width:1180px){.top nav{gap:20px;letter-spacing:.14em}}
+@media (max-width:980px){.top nav{gap:14px;font-size:11px}.top nav svg{width:17px;height:17px}}
+
+/* ---------- Kapının anahtarları: kapı sahnesinde sağda, alt alta üç yol ----------
+   Her anahtar: kapıya doğru uzanan dişli bir sap, yuvarlak baş (yolun yıldız sembolü) ve adı. */
+#kapi{position:relative}
+.keys{position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);width:min(340px,30vw);text-align:left}
+.keys.reveal{transform:translateY(calc(-50% + 36px))}
+.keys.reveal.in{transform:translateY(-50%)}
+.keys .eyebrow{margin:0 0 22px 96px;text-shadow:0 0 12px #000}
+.keys ul{list-style:none;display:grid;gap:18px}
+.keys .reveal,.keys li{transition-delay:0s}
+.keys .hm.key{width:100%;flex-direction:row;justify-content:flex-start;align-items:center;gap:16px;padding:0;border:0;background:none;box-shadow:none;
+  font-size:clamp(11px,.9vw,12.5px);letter-spacing:.16em;line-height:1.35;text-align:left;text-shadow:0 0 10px #000,0 0 3px #000;transform:none}
+.keys .hm.key canvas,.keys .hm.key svg{flex:none;width:68px;height:68px;margin:0;padding:6px;border-radius:50%;background:#06070de6;
+  border:1px solid color-mix(in srgb,var(--c) 34%,transparent);box-shadow:0 0 24px -8px var(--g);
+  transition:border-color .4s,box-shadow .5s,transform .6s cubic-bezier(.2,.7,.2,1)}
+/* Sap: noktalı çizgi ve iki diş; anahtar başından kapıya (sola) uzanır */
+.key-shaft{position:relative;flex:none;width:64px;height:12px;margin-right:-16px;
+  background:radial-gradient(circle,var(--c) 1px,transparent 1.5px) 0 50%/6px 4px repeat-x;filter:drop-shadow(0 0 3px var(--g));opacity:.75;
+  transition:transform .6s cubic-bezier(.2,.7,.2,1),opacity .4s}
+.key-shaft::before,.key-shaft::after{content:"";position:absolute;left:4px;top:6px;width:2px;height:9px;
+  background:radial-gradient(circle,var(--c) 1px,transparent 1.5px) 50% 0/2px 4px repeat-y}
+.key-shaft::after{left:14px;height:6px}
+.keys .hm.key:hover .key-shaft,.keys .hm.key:focus-visible .key-shaft{transform:translateX(-10px);opacity:1}
+.keys .hm.key:hover canvas,.keys .hm.key:focus-visible canvas{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 14%,transparent),0 0 30px -6px var(--g);transform:rotate(-18deg)}
+.yol-nudge .keys .hm canvas{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 18%,transparent),0 0 34px -4px var(--g)}
+.yol-nudge .keys .key-shaft{transform:translateX(-10px);opacity:1}
+@media (max-width:860px){
+  .keys,.keys.reveal,.keys.reveal.in{position:static;transform:none;width:100%;margin-top:28px}
+  .keys.reveal{transform:translateY(24px)}
+  .keys.reveal.in{transform:none}
+  .keys .eyebrow{margin:0 0 14px}
+  .keys ul{gap:10px}
+  .keys .hm.key canvas,.keys .hm.key svg{width:52px;height:52px;padding:4px}
+  .key-shaft{width:34px;margin-right:-12px}
+  #kapi{padding-bottom:12vh}
+}
+
+/* Üst menü "Yolculuk": üç yolun açılır listesi */
+.nav-drop{position:relative}
+.nav-drop-btn{display:inline-flex;align-items:center;gap:9px;padding:0;background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.nav-drop-btn svg{width:19px;height:19px;flex:none;overflow:visible;fill:none;stroke:var(--gold);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #e8a94a66)}
+.nav-drop-btn svg .f{fill:var(--gold);stroke:none}
+.caret{width:6px;height:6px;margin-left:-2px;border:solid var(--gold);border-width:0 1.2px 1.2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .4s}
+.nav-drop.open .caret{transform:translateY(1px) rotate(-135deg)}
+.drop{position:absolute;top:calc(100% + 16px);left:50%;min-width:270px;list-style:none;padding:10px;border-radius:18px;
+  background:linear-gradient(160deg,#0d1020f2,#06070df7);border:1px solid #d9ae6236;box-shadow:0 24px 60px -24px #000,0 0 40px -24px #e8a94a;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  opacity:0;visibility:hidden;transform:translate(-50%,-6px);transition:opacity .3s,transform .4s cubic-bezier(.2,.7,.2,1),visibility 0s .3s}
+.drop::before{content:"";position:absolute;inset:-16px 0 auto;height:16px}
+.nav-drop.open .drop{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+.drop button{--c:#ffe3a6;--g:#e8a94a;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:12px;background:none;
+  color:var(--fg);font:500 11.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;text-align:left;cursor:pointer;white-space:nowrap;transition:background .3s}
+.drop button.ii{--c:#bdf0ff;--g:#3fc9f5}
+.drop button i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--g);opacity:.6;flex:none}
+.drop button:hover,.drop button:focus-visible{background:#ffffff0d}
+.drop button:hover i{opacity:1}
+[data-yol=numeroloji] .drop [data-yol=numeroloji],[data-yol=bioenerji] .drop [data-yol=bioenerji],[data-yol=bilincalti] .drop [data-yol=bilincalti]{color:var(--c)}
+[data-yol=numeroloji] .drop [data-yol=numeroloji] i,[data-yol=bioenerji] .drop [data-yol=bioenerji] i,[data-yol=bilincalti] .drop [data-yol=bilincalti] i{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 25%,transparent),0 0 10px var(--g)}
+
+/* Açılır listede bağlantı da düğme gibi; hazır olmayan yol soluk ve "Yakında" etiketli */
+.drop a{--c:#ffe3a6;--g:#e8a94a;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:12px;
+  color:var(--fg);font:500 11.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;transition:background .3s}
+.drop a i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--g);opacity:.6;flex:none}
+.drop a:hover,.drop a:focus-visible{background:#ffffff0d}
+.drop a:hover i{opacity:1}
+.drop button:disabled{cursor:default;color:#cdbf9f99;background:none}
+.drop button:disabled i{opacity:.3}
+.drop button span{margin-left:auto;padding:2px 8px;border-radius:99px;border:1px solid #d9ae6255;font-size:9px;letter-spacing:.2em;color:#cdbf9f}
+
+/* Telefonda anahtarlar kapıyı örtmesin: giriş menüsü gibi tek sıra, sap gizli */
+@media (max-width:860px){
+  .keys{margin-top:22px}
+  .keys .eyebrow{text-align:center}
+  .keys ul{grid-template-columns:repeat(3,1fr);gap:6px}
+  .keys .hm.key{flex-direction:column;justify-content:flex-start;gap:7px;text-align:center;font-size:10px;letter-spacing:.04em;text-transform:none}
+  .key-shaft{display:none}
+  #kapi .copy{margin-bottom:0}
+}
+
+/* Ayrıntılı anahtar: soluk ince çizim üstünde yıldız tozu gibi noktalı parlak çizim */
+.key-shaft{width:124px;height:30px;margin-right:-14px;background:none;overflow:visible;opacity:.85;color:var(--c)}
+.key-shaft::before,.key-shaft::after{display:none}
+.key-shaft g{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.key-shaft .kb{stroke-width:.6;opacity:.28}
+.key-shaft .kd{stroke-width:1.5;stroke-dasharray:0 2.6;filter:drop-shadow(0 0 2.5px var(--g))}
+@media (prefers-reduced-motion:no-preference){
+  .keys .hm.key:hover .kd,.keys .hm.key:focus-visible .kd{animation:keyflow 1.6s linear infinite}
+  @keyframes keyflow{to{stroke-dashoffset:-5.2}}
+}
+@media (max-width:860px){#kapi{padding-bottom:5vh}}
+
+/* Bilinçaltı: mor ton (Biyoenerji'nin turkuazından ayrılır) */
+.hm.iv,.drop button.iv,.drop a.iv{--c:#e6d2ff;--g:#b06bff}
+.keys .hm.key svg.key-shaft{width:124px;height:30px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;transform:none}
+.keys .hm.key:hover svg.key-shaft,.keys .hm.key:focus-visible svg.key-shaft{transform:translateX(-10px);box-shadow:none;opacity:1}
+.yol-nudge .keys svg.key-shaft{transform:translateX(-10px);opacity:1}
+
+/* Kapıya uçan anahtar (main.js keyToDoor): yazılar sönerken de görünür kalır */
+.key-ghost{position:fixed;z-index:17;pointer-events:none;color:var(--c);will-change:transform,opacity}
+.key-ghost svg,.key-ghost canvas{width:100%;height:100%;display:block;overflow:visible}
+.key-ghost canvas{border-radius:50%}
+/* Telefonda anahtar sırası kapının üstüne düşer: arkasına koyu, buzlu bir şerit */
+@media (max-width:860px){
+  .keys{padding:14px 10px 12px;border-radius:20px;background:#05060cc7;border:1px solid #d9ae6224;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+}
