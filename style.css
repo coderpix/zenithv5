@@ -753,6 +753,12 @@ main section:focus{outline:none}
 @media (max-width:860px){.menu-btn{display:block}}
 
 /* Kapıdan yolun sayfasına geçiş: altın ışık perdesi (biyoenerji sayfasının açılışıyla aynı) */
-.yol-gec{position:fixed;inset:0;z-index:200;pointer-events:none;opacity:0;transition:opacity .85s ease-in;
-  background:radial-gradient(70% 60% at 50% 50%,#fff3d8,#e8bd6e 40%,#6a4a18 75%,#020a0d)}
+.yol-gec{position:fixed;inset:0;z-index:200;pointer-events:none;opacity:0;transition:opacity .35s ease-out}
 .yol-gec.on{opacity:1}
+.yol-gec.geri{transition:opacity .9s ease-in-out}
+/* Kendi sayfası olan yolda kapı açılırken "Eşikten geç" yazıları görünmez */
+.yol-gecis #acilis .copy,.yol-gecis #acilis h2,.yol-gecis #acilis p{opacity:0!important;transition:none!important}
+
+/* Altın ışık perdesi: WebGL ışık (isik-perde.js) perdeyi tamamen kaplar */
+.yol-gec .isik-perde{position:absolute;inset:0;width:100%;height:100%;display:block}
+.yol-gec{overflow:hidden}

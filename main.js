@@ -9,6 +9,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { isikPerde, kemerZaman, KAPI_C } from './isik-perde.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -1264,9 +1265,13 @@ function stepFlight(dt) {
   // Kamera eşiğe yaklaşınca kanatlar açılır, uzaklaşınca kapanır
   const open = smooth(doorU - 15 / PATH_LEN, doorU - 9 / PATH_LEN, uNow);
   openNow += (open - openNow) * (1 - Math.exp(-dt * f.speed / 260));
+  // Kendi sayfası olan yolda: kanatlar açılır açılmaz geçiş başlar ("Eşikten geç" ekranına inilmez)
+  // Kamera kapıya varmadan başlamaz: ilk ekrandan seçilince de uçuş numerolojideki gibi kapıya kadar sürer
+  if (f.onOpen && openNow > 0.5 && f.t >= f.total - 1100) { const go = f.onOpen; f.onOpen = null; go(); }
   if (!f.landed && f.t >= f.total - 800) { f.landed = true; landText(f.el); }
   if (f.t >= f.total) {
     flight = null;
+    if (f.onOpen) { f.onOpen(); return; }
     if (f.onDone) { f.onDone(); return; }
     if (lenis && !gateLock) lenis.start();
     f.el.tabIndex = -1;
@@ -1330,24 +1335,37 @@ for (const b of $$('[data-yol]')) {
     davetClose();
     const yol = b.dataset.yol, page = YOL_PAGE[yol];
     chooseYol(yol, b.textContent.trim());
-    if (page) { root.classList.add('gate-lock'); gateLock = true; }
+    if (page) { root.classList.add('gate-lock', 'yol-gecis'); gateLock = true; }
     if (calm || !renderer) { if (page) location.href = page; else scrollTo(0, landY(openSec)); return; }
     const done = page ? () => goPage(page) : null;
     // Kapıdaki anahtarlardan seçildiyse: anahtar kapıya uçar, kilitte döner, kapı hızlıca açılır
-    if (b.classList.contains('key')) keyToDoor(b, () => { flyTo(openSec, false); if (flight) { flight.speed = 1.6; flight.onDone = done; } });
-    else { flyTo(openSec, false); if (flight) flight.onDone = done; }
+    if (b.classList.contains('key')) keyToDoor(b, () => { flyTo(openSec, false); if (flight) { flight.speed = 1.6; flight.onOpen = done; } });
+    else { flyTo(openSec, false); if (flight) flight.onOpen = done; }
   });
 }
 // Kapıdan geçiş: ekran kapının altın ışığıyla dolar, ardından yolun sayfası açılır (o sayfa aynı ışıkla başlar)
+// Kapının iç açıklığının ekrandaki yeri ve boyu (ışık perdesinin kemeri buna oturur)
+const _ka = new THREE.Vector3(), _kb = new THREE.Vector3();
+function kapiEkran() {
+  if (!renderer) return null;
+  _ka.set(0, 4.62, 0); _kb.set(3, 4.62, 0);
+  door.g.localToWorld(_ka).project(camera); door.g.localToWorld(_kb).project(camera);
+  if (_ka.z > 1) return null;                               // kapı kameranın arkasında
+  const asp = innerWidth / innerHeight;
+  const hw = Math.abs(_kb.x - _ka.x) * 0.5 * asp;
+  return [_ka.x * 0.5 * asp, _ka.y * 0.5, Math.min(14, Math.max(0.15, hw / 0.13))];
+}
 function goPage(page) {
   const v = document.createElement('div');
   v.className = 'yol-gec';
   document.body.appendChild(v);
+  // Işık kapının yerinde, kapı şeklinde doğar ve kemer büyüyerek ekranı doldurur
+  isikPerde(v, { e: kemerZaman(1500), c: KAPI_C, k: kapiEkran });
   requestAnimationFrame(() => v.classList.add('on'));
-  setTimeout(() => { location.href = page; }, 900);
+  setTimeout(() => { location.href = page; }, 1600);
 }
 // Geri gelindiğinde (tarayıcı önbelleğinden) altın perde kalmasın
-addEventListener('pageshow', () => { for (const v of $$('.yol-gec')) v.remove(); });
+addEventListener('pageshow', () => { for (const v of $$('.yol-gec')) v.remove(); root.classList.remove('yol-gecis'); });
 /* ---------- Numeroloji yolunda üç davet ----------
    3., 6. ve 10. adımdan sonra kaydırma bir an durur, analize davet eden kısa bir not çıkar.
    "Analizime başla" analiz formuna götürür; "Yola devam et" kaydırmayı açar. Her davet bir kez çıkar.
@@ -1670,5 +1688,20 @@ window.zenithV2 = true;
     }, calm ? 300 : 3400);
   }
 }
-if (calm) openSite();
+// Bir yoldan "Kapıya dön" ile gelindi: açılış ekranı atlanır; ekranı kaplayan ışık kapı şekline küçülüp kapıya çekilir
+const geri = sessionStorage.getItem('yolGeri');
+if (geri) {
+  sessionStorage.removeItem('yolGeri');
+  loader.style.display = 'none';
+  openSite();
+  if (!calm) {
+    const v = document.createElement('div');
+    v.className = 'yol-gec on geri';
+    document.body.appendChild(v);
+    isikPerde(v, { e: kemerZaman(1700, true), c: KAPI_C, k: kapiEkran });
+    setTimeout(() => v.classList.remove('on'), 1500);
+    setTimeout(() => v.remove(), 2400);
+  }
+}
+else if (calm) openSite();
 else requestAnimationFrame(loaderTick);

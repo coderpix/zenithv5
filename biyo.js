@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { isikPerde, kemerZaman } from './isik-perde.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
@@ -541,6 +542,19 @@ function morphAt(p) {
 const inStage = (i, p, e = 0.03) => smooth(STAGES[i][0] - e, STAGES[i][0] + e, p) * (1 - smooth(STAGES[i][1] - e, STAGES[i][1] + e, p));
 const panels = [...document.querySelectorAll('.panel')];
 const ring = $('#ring'), ringItems = [...ring.children], veil = $('#veil');
+isikPerde(veil);   // altın perde: gerçek ışık saçılması
+// "Kapıya dön": ortada kapı şeklinde ışık açılır, ekranı doldurur; ana sayfada kapıya geri çekilir
+for (const a of document.querySelectorAll('a[href="index.html#kapi"]')) a.addEventListener('click', (ev) => {
+  if (ev.metaKey || ev.ctrlKey || ev.shiftKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  ev.preventDefault();
+  const v = document.createElement('div');
+  v.className = 'cikis';
+  document.body.appendChild(v);
+  isikPerde(v, { e: kemerZaman(1300), c: [0, 0.02] });
+  sessionStorage.setItem('yolGeri', '1');
+  setTimeout(() => { location.href = a.href; }, 1400);
+});
+addEventListener('pageshow', (ev) => { if (ev.persisted) for (const v of document.querySelectorAll('.cikis')) v.remove(); });
 let prog = 0, progNow = 0;
 // Hikâye yalnız .track boyunca akar; ardından gelen durak bölümü normal sayfa gibi kayar
 const track = $('#track'), story = $('#story'), note = document.querySelector('.note');
@@ -623,13 +637,17 @@ function breathAt(t) {
 const mouse = { x: 0, y: 0, sx: 0, sy: 0, cx: -1, cy: -1 };
 addEventListener('pointermove', (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; mouse.cx = e.clientX; mouse.cy = e.clientY; });
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
-let last = performance.now(), breathStart = 0, t0 = performance.now();
+let last = performance.now(), breathStart = 0, t0 = 0;   // t0: ilk kare; altın perde sahne hazır olunca söner
 function frame(t) {
   const dt = Math.min(64, t - last); last = t;
   progNow = calm ? prog : progNow + (prog - progNow) * (1 - Math.exp(-dt / 180));
   const p = progNow;
   uniforms.uTime.value = t * 0.001;
-  veil.style.opacity = (1 - smooth(200, 2600, t - t0)).toFixed(3);
+  if (!t0) t0 = t;
+  const vk = 1 - smooth(300, 3400, t - t0);
+  veil.style.opacity = vk.toFixed(3);
+  veil.style.setProperty('--k', vk.toFixed(3));   // perde sönerken büyür: kapıdan içeri girer gibi
+  if (vk <= 0 && veil.style.display !== 'none') veil.style.display = 'none';
 
   // Hangi figürden hangisine
   const mo = morphAt(p);

@@ -6,7 +6,7 @@
 html{background:var(--bg);color:var(--fg);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 #biyo{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
-.veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(70% 60% at 50% 50%,#fff3d8,#e8bd6e 40%,#6a4a18 75%,#020a0d);opacity:1}
+.veil{position:fixed;inset:0;z-index:50;pointer-events:none;background:radial-gradient(70% 60% at 50% 50%,#fff3d8,#e8bd6e 40%,#6a4a18 75%,#020a0d);opacity:1}
 
 .top{position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:22px var(--pad)}
 .brand{display:flex;align-items:center;gap:10px;font:500 24px var(--serif);letter-spacing:.08em}
@@ -131,3 +131,12 @@ em{font-style:italic;color:var(--c)}
   .nstep{padding:20px 18px 22px}
   .nend > *{flex:1 1 100%}
 }
+
+/* Kapıdan gelişte sayfalar arası yumuşak geçiş; sahne yüklenirken altın ışık hafifçe nefes alır, donuk durmaz */
+.veil{animation:veilNefes 3.6s ease-in-out infinite;transform:scale(calc(1.35 - .35 * var(--k,1)))}
+@keyframes veilNefes{50%{filter:brightness(1.08) saturate(1.05)}}
+
+/* Altın ışık perdesi: WebGL ışık (isik-perde.js) perdeyi tamamen kaplar */
+.veil .isik-perde{position:absolute;inset:0;width:100%;height:100%;display:block}
+.veil{overflow:hidden}
+.cikis{position:fixed;inset:0;z-index:300;pointer-events:none}
